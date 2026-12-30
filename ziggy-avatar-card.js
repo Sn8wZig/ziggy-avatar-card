@@ -1,0 +1,328 @@
+/* Ziggy Avatar Card - lokal, ohne externe Abhaengigkeiten */
+const EMO = {
+  idle:     { color: '#6fd3ff', lid: 0.18, symbol: 'clock',   text: '' },
+  listening:{ color: '#35e08a', lid: 0.00, symbol: 'mic',     text: 'Ich höre zu' },
+  thinking: { color: '#ffb13b', lid: 0.35, symbol: 'dots',    text: 'Moment …' },
+  speaking: { color: '#6fd3ff', lid: 0.10, symbol: 'wave',    text: '' },
+  happy:    { color: '#35e08a', lid: 0.42, symbol: 'smile',   text: '' },
+  music:    { color: '#d58cff', lid: 0.30, symbol: 'note',    text: 'Musik' },
+  alert:    { color: '#ff4d4d', lid: 0.00, symbol: 'warning', text: 'Achtung' },
+  sleep:    { color: '#5b6b8c', lid: 1.00, symbol: 'moon',    text: 'Schlafmodus' },
+};
+
+const SYMBOLS = {
+  mic:     '<rect x="-9" y="-24" width="18" height="30" rx="9"/><path d="M-17-4a17 17 0 0 0 34 0M0 13v11M-10 24h20" fill="none"/>',
+  dots:    '<circle class="d" cx="-20" r="6"/><circle class="d" r="6"/><circle class="d" cx="20" r="6"/>',
+  wave:    '<path d="M-30-5v10M-18-14v28M-6-22v44M6-12v24M18-20v40M30-6v12" fill="none"/>',
+  smile:   '<path d="M-20-10q6-9 12 0M8-10q6-9 12 0M-22 6q22 24 44 0" fill="none"/>',
+  note:    '<path d="M-10 16v-36l28-6v36" fill="none"/><ellipse cx="-17" cy="16" rx="8" ry="6"/><ellipse cx="11" cy="10" rx="8" ry="6"/>',
+  warning: '<path d="M0-24L27 20H-27Z" fill="none"/><path d="M0-9v14M0 12v1" fill="none"/>',
+  moon:    '<path d="M8-22a23 23 0 1 0 14 36A20 20 0 0 1 8-22Z"/>',
+  door:    '<path d="M-17 24v-48h34v48M-25 24h50" fill="none"/><circle cx="8" r="3"/>',
+  light:   '<path d="M-8 10c-16-12-12-34 8-34s24 22 8 34v6H-8ZM-7 24H7" fill="none"/>',
+  temp:    '<path d="M-6 6v-26a6 6 0 0 1 12 0V6a12 12 0 1 1-12 0Z" fill="none"/><circle cy="15" r="6"/>',
+  mail:    '<path d="M-27-17h54v34h-54ZM-27-17L0 4l27-21" fill="none"/>',
+};
+
+const blade = 'M-3-5C-15-13-17-34-5-43C4-49 17-43 15-33C13-22 8-10 4-4Z';
+const range = n => [...Array(n).keys()];
+const screw = (x, y, r = 4.5) => `<g transform="translate(${x} ${y})"><circle r="${r+1.6}" fill="#050607"/><circle r="${r}" fill="url(#steel)"/><path d="M${-r*.55} 0H${r*.55}M0 ${-r*.55}V${r*.55}" stroke="#2a2d33" stroke-width="1.4"/></g>`;
+const eye = (s, x) => `
+<circle cx="${x}" cy="240" r="47" fill="#000" opacity=".55" filter="url(#blur6)"/>
+<circle cx="${x}" cy="238" r="44" fill="url(#rim)"/>
+<circle cx="${x}" cy="238" r="39.5" fill="#030405"/>
+<circle cx="${x}" cy="238" r="36" fill="url(#ball)"/>
+<g clip-path="url(#eye${s})">
+  <g class="pupil">
+    <circle class="glow" cx="${x}" cy="238" r="23" opacity=".16" filter="url(#blur6)"/>
+    <circle cx="${x}" cy="238" r="18" fill="#05070a" stroke="#565d69" stroke-width="1.5"/>
+    <circle class="ring" cx="${x}" cy="238" r="13.5" fill="none" stroke-width="3.5" filter="url(#glow)"/>
+    <circle cx="${x}" cy="238" r="10" fill="none" stroke="#2b313b" stroke-width="3" stroke-dasharray="6 2"/>
+    <circle class="glow" cx="${x}" cy="238" r="5" filter="url(#glow)"/>
+  </g>
+  <path d="M${x-27} 228Q${x-20} 208 ${x+4} 206" stroke="#fff" stroke-opacity=".55" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <circle cx="${x+18}" cy="258" r="3" fill="#fff" opacity=".3"/>
+  <g class="lid"><path d="M${x-48} 110H${x+48}V194Q${x} 214 ${x-48} 194Z" fill="url(#lidg)"/><path d="M${x-48} 194Q${x} 214 ${x+48} 194" stroke="#9aa1ad" stroke-width="2" fill="none"/></g>
+  <circle cx="${x}" cy="238" r="36" fill="url(#shade)"/>
+</g>
+<circle cx="${x}" cy="238" r="43.5" fill="none" stroke="#fff" stroke-opacity=".12"/>`;
+const ear = (id, m) => `<g id="${id}"><g transform="${m}">
+  <path d="M106 238L72 234" stroke="#08090b" stroke-width="11" stroke-linecap="round"/><path d="M106 236L72 232" stroke="url(#steel)" stroke-width="4" stroke-linecap="round"/>
+  <path d="M52 214L68 208L78 218V252L68 262L52 254Z" fill="url(#shell)" stroke="#6a707c" stroke-width="1.2"/>
+  <path d="M56 219L67 215V254L56 250Z" fill="#fff" opacity=".07"/></g></g>`;
+
+const SVG = `
+<svg viewBox="0 0 400 500" role="img" aria-label="Ziggy Avatar">
+<defs>
+  <radialGradient id="room" cx=".5" cy=".36" r=".75"><stop offset="0" stop-color="#39414f"/><stop offset=".55" stop-color="#1a1e26"/><stop offset="1" stop-color="#0b0d11"/></radialGradient>
+  <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4522"/><stop offset=".12" stop-color="#4e2a14"/><stop offset="1" stop-color="#1c0f08"/></linearGradient>
+  <linearGradient id="shell" x1="0" y1="0" x2="1" y2=".35"><stop offset="0" stop-color="#15171c"/><stop offset=".18" stop-color="#4b505b"/><stop offset=".42" stop-color="#20232a"/><stop offset=".78" stop-color="#101216"/><stop offset=".92" stop-color="#333843"/><stop offset="1" stop-color="#0b0c0f"/></linearGradient>
+  <linearGradient id="front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".13"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient>
+  <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3f5f8"/><stop offset=".4" stop-color="#8f96a1"/><stop offset=".7" stop-color="#d5d9df"/><stop offset="1" stop-color="#4d535d"/></linearGradient>
+  <linearGradient id="rim" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#9ea5b1"/><stop offset=".3" stop-color="#343842"/><stop offset=".7" stop-color="#0d0f13"/><stop offset="1" stop-color="#565c68"/></linearGradient>
+  <radialGradient id="ball" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#7b8494"/><stop offset=".3" stop-color="#2a2f3a"/><stop offset=".72" stop-color="#0b0d11"/><stop offset="1" stop-color="#1f242d"/></radialGradient>
+  <linearGradient id="chrome" gradientUnits="userSpaceOnUse" x1="0" y1="-58" x2="0" y2="18"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#aab1bd"/><stop offset=".55" stop-color="#59606c"/><stop offset=".8" stop-color="#c4cad4"/><stop offset="1" stop-color="#6c737f"/></linearGradient>
+  <linearGradient id="key" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfe0ff" stop-opacity=".16"/><stop offset="1" stop-color="#cfe0ff" stop-opacity="0"/></linearGradient>
+  <radialGradient id="vignette" cx=".5" cy=".45" r=".72"><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".65"/></radialGradient>
+  <radialGradient id="shade"><stop offset=".65" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".75"/></radialGradient>
+  <linearGradient id="lidg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#111318"/><stop offset=".35" stop-color="#4a505c"/><stop offset="1" stop-color="#15171c"/></linearGradient>
+  <linearGradient id="alu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfcfd"/><stop offset=".12" stop-color="#cfd3d9"/><stop offset=".55" stop-color="#a9aeb7"/><stop offset=".9" stop-color="#c3c7ce"/><stop offset="1" stop-color="#5d626c"/></linearGradient>
+  <linearGradient id="prop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset=".45" stop-color="#ff9a14"/><stop offset="1" stop-color="#c85a00"/></linearGradient>
+  <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".45" stop-color="#fff" stop-opacity=".03"/><stop offset=".46" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <pattern id="layers" width="4" height="3" patternUnits="userSpaceOnUse"><path d="M0 .5H4" stroke="#fff" stroke-opacity=".045"/></pattern>
+  <pattern id="scan" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 0H3" stroke="#000" stroke-opacity=".35"/></pattern>
+  <filter id="blur6" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6"/></filter>
+  <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="drop" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="3" dy="6" stdDeviation="5" flood-opacity=".22"/></filter>
+  <clipPath id="eyeL"><circle cx="146" cy="238" r="36"/></clipPath>
+  <clipPath id="eyeR"><circle cx="254" cy="238" r="36"/></clipPath>
+</defs>
+
+<rect width="400" height="500" fill="#fff"/>
+<ellipse class="halo" cx="200" cy="270" rx="140" ry="160" opacity=".10" filter="url(#blur6)"/>
+<ellipse cx="200" cy="484" rx="120" ry="7" fill="#1b2330" opacity=".22" filter="url(#blur6)"/>
+<g id="head">
+<g filter="url(#drop)">
+  <circle cx="75.5" cy="126" r="8" fill="url(#rim)"/><path d="M72 134V196" stroke="#fff" stroke-opacity=".22" stroke-width="1.5"/>
+  <rect x="69" y="126" width="13" height="112" rx="6.5" fill="url(#shell)"/><rect x="67" y="200" width="17" height="14" rx="2" fill="url(#steel)"/>
+
+  <path d="M277 222V66L287 56H301V222Z" fill="url(#shell)" stroke="#4a505c"/>
+  <rect x="262" y="44" width="50" height="40" rx="6" fill="url(#shell)" stroke="#69707d"/>
+  <rect x="268" y="50" width="12" height="4" fill="#d99b4e"/>
+  <circle cx="286" cy="65" r="13" fill="url(#rim)"/><circle cx="286" cy="65" r="8.5" fill="url(#ball)"/><circle cx="283" cy="62" r="2.2" fill="#bfe0ff"/>
+  <circle cx="304" cy="52" r="2.5" fill="#ff3b30" filter="url(#glow)"/>
+  <path d="M298 130H326" stroke="#0c0d10" stroke-width="13" stroke-linecap="round"/><path d="M298 127H326" stroke="#4a505c" stroke-width="2"/>
+  <g transform="translate(332 130)">
+    <circle id="blur" r="45" fill="#ff9a14" opacity="0"/>
+    <g id="rotor">${range(5).map(i => `<g transform="rotate(${i*72})"><path d="${blade}" fill="url(#prop)" fill-opacity=".9" stroke="#ffe0a8" stroke-width=".8"/><path d="M0-7C-6-18-7-30-1-40" stroke="#fff" stroke-opacity=".45" fill="none"/></g>`).join('')}</g>
+    <circle r="10" fill="url(#steel)"/><circle r="6.5" fill="#c9421a"/><circle r="2.5" fill="url(#steel)"/>
+  </g>
+
+  <path d="M100 212Q100 206 112 206H288Q300 206 300 212L310 232V404Q310 438 276 442H124Q90 438 90 404V232Z" fill="url(#shell)"/>
+  <path d="M100 212Q100 206 112 206H288Q300 206 300 212L310 232V404Q310 438 276 442H124Q90 438 90 404V232Z" fill="url(#front)" stroke="#737a87" stroke-width="1.2"/>
+  <path d="M100 212Q100 206 112 206H288Q300 206 300 212L310 232V404Q310 438 276 442H124Q90 438 90 404V232Z" fill="none"/>
+  <path d="M98 290V400Q100 428 122 433" stroke="#fff" stroke-opacity=".12" stroke-width="3" fill="none"/>
+  <path d="M308 234V402Q307 430 284 437" stroke="#9fc4ff" stroke-opacity=".45" stroke-width="2" fill="none"/>
+  <path d="M112 207.5H288" stroke="#fff" stroke-opacity=".35"/>
+</g>
+
+${eye('L',146)}${eye('R',254)}
+<circle cx="200" cy="238" r="9" fill="url(#rim)"/><circle cx="200" cy="238" r="5.5" fill="#05070a"/><circle id="status" class="glow" cx="200" cy="238" r="3.8" filter="url(#glow)"/>
+${ear('earL','')}${ear('earR','translate(400 0) scale(-1 1)')}
+
+${[['browL','translate(146 180)'],['browR','translate(254 180) scale(-1 1)']].map(([id,m]) => `<g transform="${m}"><g id="${id}" filter="url(#drop)">
+  <path d="M-54 2C-42-20-8-25 45-9Q55-3 48 12C10 3-20 4-44 17Q-57 18-54 2Z" fill="url(#shell)" stroke="#6b7280"/>
+  <path class="ring" d="M-42-2C-24-16 6-16 40-3" fill="none" stroke-width="2.5" stroke-linecap="round"/></g></g>`).join('')}
+<g filter="url(#drop)">
+  <rect x="114" y="295" width="172" height="50" rx="9" fill="url(#alu)"/>
+  <rect x="124" y="302" width="152" height="38" rx="19" fill="#0a0b0e" stroke="#676d77"/>
+</g>
+<path id="mouth" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill-opacity=".35" filter="url(#glow)"/>
+
+<g filter="url(#drop)">
+  <path d="M286 402C338 388 346 434 312 446S262 458 252 470" stroke="#8d929b" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <path d="M286 400C338 386 346 432 312 444" stroke="#e8eaee" stroke-width="2" fill="none"/>
+  <rect x="282" y="392" width="18" height="20" rx="3" fill="url(#steel)"/>
+  <rect x="112" y="350" width="176" height="128" rx="14" fill="url(#shell)" stroke="#6b727f"/>
+  <rect x="122" y="358" width="156" height="96" rx="4" fill="#02050a" stroke="#000" stroke-width="3"/>
+</g>
+<ellipse class="halo" cx="200" cy="405" rx="55" ry="30" opacity=".12" filter="url(#blur6)"/>
+<g transform="translate(200 396)"><g id="symbol" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"></g></g>
+<text id="label" x="200" y="443" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12.5" letter-spacing=".5"></text>
+<text x="203" y="471" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" letter-spacing="7" fill="#eef1f6">ZIGGY</text>
+<rect x="122" y="358" width="156" height="96" fill="url(#scan)"/><rect x="122" y="358" width="156" height="96" fill="url(#glass)"/>
+</g>
+</svg>`;
+
+class ZiggyAvatarCard extends HTMLElement {
+  setConfig(config) {
+    this._config = { reactions: [], ...config };
+    if (!Array.isArray(this._config.reactions)) throw new Error('reactions muss eine Liste sein');
+    if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
+    this.shadowRoot.innerHTML = `<style>
+      .wrap{display:block;overflow:hidden;background:#fff;border-radius:var(--ha-card-border-radius,12px);cursor:pointer}
+      svg{display:block;width:100%;max-height:75vh}
+      #symbol .d{animation:p 1s infinite}#symbol .d:nth-child(2){animation-delay:.2s}#symbol .d:nth-child(3){animation-delay:.4s}
+      .led{animation:p 1.6s infinite}@keyframes p{50%{opacity:.25}}
+    </style><ha-card class="wrap">${SVG}</ha-card>`;
+    const q = s => this.shadowRoot.querySelector(s);
+    const all = s => [...this.shadowRoot.querySelectorAll(s)];
+    this._el = { rotor: q('#rotor'), mouth: q('#mouth'), symbol: q('#symbol'), label: q('#label'),
+      blur: q('#blur'), rings: all('.ring'), halos: all('.halo'), head: q('#head'), status: q('#status'), browL: q('#browL'), browR: q('#browR'), earL: q('#earL'), earR: q('#earR'), lids: all('.lid'), pupils: all('.pupil'), glows: all('.glow') };
+    q('.wrap').addEventListener('click', () => { this._startQuirk(['wink', 'grin', 'spin'][this._taps++ % 3]); });
+    this._taps = 0; this._quirk = null; this._next = 0;
+    q('.wrap').addEventListener('dblclick', () => {
+      const id = this._config.assistant;
+      if (id) this.dispatchEvent(new CustomEvent('hass-more-info', { bubbles: true, composed: true, detail: { entityId: id } }));
+    });
+    this._angle = 0; this._speed = 0; this._lid = 0.2; this._key = '';
+  }
+
+  set hass(hass) {
+    const old = this._hass;
+    this._hass = hass;
+    if (old) for (const r of this._config.reactions) {
+      if (r.mode !== 'event') continue;
+      const a = old.states[r.entity], b = hass.states[r.entity];
+      if (!a || !b || a.state === b.state || ['unavailable', 'unknown'].includes(a.state)) continue;
+      if (b.state !== String(r.state ?? 'on')) continue;
+      this._event = { rule: r, until: Date.now() + (r.duration ?? 5) * 1000 };
+    }
+    this._update();
+  }
+
+  _state(id) { return id ? this._hass?.states[id]?.state : undefined; }
+
+  _resolve() {
+    const c = this._config;
+    const event = this._event && Date.now() < this._event.until ? this._event.rule : null;
+    const active = c.reactions.filter(r => r.mode !== 'event' && this._state(r.entity) === String(r.state ?? 'on'));
+    const urgent = [...active, event].find(r => r?.priority);
+    if (urgent) return urgent;
+    const voice = { listening: 'listening', processing: 'thinking', responding: 'speaking' }[this._state(c.assistant)];
+    if (voice) return { emotion: voice };
+    if (event) return event;
+    if (active[0]) return active[0];
+    if (this._state(c.media_player) === 'playing')
+      return { emotion: 'music', text: this._hass.states[c.media_player].attributes.media_title };
+    if (c.sleep && this._state(c.sleep.entity) === String(c.sleep.state ?? 'on')) return { emotion: 'sleep' };
+    return { emotion: 'idle' };
+  }
+
+  _update() {
+    if (!this._hass || !this._el) return;
+    const r = this._resolve();
+    const name = EMO[r.emotion] ? r.emotion : 'happy';
+    const emo = EMO[name];
+    const symbol = r.symbol ?? emo.symbol;
+    let text = String(r.text ?? emo.text ?? '');
+    if (name === 'idle' && !r.text) text = new Date().toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+    const time = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    this._emotion = name;
+    const key = [name, symbol, text, symbol === 'clock' ? time : ''].join('|');
+    if (key === this._key) return;
+    this._key = key;
+    const { symbol: s, label, glows } = this._el;
+    s.innerHTML = symbol === 'clock'
+      ? `<text text-anchor="middle" y="12" font-family="system-ui,sans-serif" font-size="38">${time}</text>`
+      : SYMBOLS[symbol] ?? SYMBOLS.smile;
+    s.setAttribute('fill', emo.color); s.setAttribute('stroke', symbol === 'clock' ? 'none' : emo.color);
+    label.textContent = text.length > 22 ? text.slice(0, 21) + '…' : text;
+    label.setAttribute('fill', emo.color);
+    glows.forEach(g => g.setAttribute('fill', emo.color));
+    this._el.rings.forEach(g => g.setAttribute('stroke', emo.color));
+    this._el.halos.forEach(g => g.setAttribute('fill', emo.color));
+    this._el.mouth.setAttribute('stroke', emo.color);
+    this._el.mouth.setAttribute('fill', emo.color);
+  }
+
+  connectedCallback() {
+    this._timer = setInterval(() => this._update(), 500);
+    let last = performance.now();
+    const frame = now => {
+      this._animate(now / 1000, Math.min((now - last) / 1000, 0.05));
+      last = now;
+      this._raf = requestAnimationFrame(frame);
+    };
+    this._raf = requestAnimationFrame(frame);
+  }
+
+  disconnectedCallback() { clearInterval(this._timer); cancelAnimationFrame(this._raf); }
+
+  _animate(t, dt) {
+    if (!this._el) return;
+    const e = this._emotion ?? 'idle', el = this._el;
+    let speed = { idle: 25, listening: 120, thinking: 900, speaking: 240, happy: 420, music: 360, alert: 1100, sleep: 0 }[e];
+    if (this._state(this._config.rotor) === 'on') speed = 900;
+    if (this._quirk?.type === 'spin' && performance.now() / 1000 < this._quirk.start + this._quirk.dur) speed = 1400;
+    this._speed += (speed - this._speed) * Math.min(dt * 3, 1);
+    this._angle = (this._angle + this._speed * dt) % 360;
+    el.rotor.setAttribute('transform', `rotate(${this._angle})`);
+    el.blur.setAttribute('opacity', Math.min(this._speed / 4000, 0.22));
+
+    const blink = e !== 'sleep' && t % 4.7 < 0.14 ? 1 : EMO[e].lid;
+    this._lid += (blink - this._lid) * Math.min(dt * 22, 1);
+    const now = performance.now() / 1000;
+    if (e === 'idle' && now > this._next) {
+      if (this._next) this._startQuirk(['curious', 'look', 'wink', 'spin', 'grin', 'skeptic'][Math.floor(Math.random() * 6)]);
+      this._next = now + 5 + Math.random() * 5;
+    }
+    const k = this._quirk && now < this._quirk.start + this._quirk.dur ? this._quirk : null;
+    const q = k ? k.type : '';
+    const w = k ? Math.sin(Math.PI * (now - k.start) / k.dur) : 0; // weich ein und aus, 0..1..0
+    el.lids.forEach((l, i) => {
+      let v = this._lid;
+      if (q === 'wink' && i === 1) v = Math.max(v, Math.min(w * 1.8, 1));
+      if (q === 'grin') v = Math.max(v, w * 0.55);
+      if (q === 'skeptic' && i === 0) v = Math.max(v, w * 0.55);
+      l.setAttribute('transform', `translate(0 ${v * 80})`);
+    });
+
+    let x = Math.sin(t * 0.6) * 5, y = 0;
+    if (e === 'thinking') { x = Math.cos(t * 3) * 9; y = -6 + Math.sin(t * 3) * 4; }
+    if (e === 'listening') x = 0;
+    if (q === 'look') x = Math.sin((now - k.start) / k.dur * Math.PI * 2) * 13;
+    if (q === 'curious') { x += w * 11; y -= w * 6; }
+    el.pupils.forEach(p => p.setAttribute('transform', `translate(${x} ${y})`));
+
+    const tilt = e === 'listening' ? -10 : e === 'music' ? Math.sin(t * 7) * 9 : e === 'alert' ? Math.sin(t * 14) * 8 : 0;
+    el.earL.setAttribute('transform', `rotate(${tilt} 104 238)`);
+    el.earR.setAttribute('transform', `rotate(${-tilt} 296 238)`);
+    el.mouth.setAttribute('d', this._mouth(q === 'grin' || q === 'wink' ? 'happy' : q === 'skeptic' ? 'thinking' : e, t));
+    // [Hoehe, Neigung]: positive Neigung senkt die Innenseite
+    const beat = Math.abs(Math.sin(t * 5));
+    const [l, r] = {
+      idle: [[0, 0], [0, 0]], listening: [[-7, -7], [-7, -7]], thinking: [[-9, -10], [3, 8]],
+      speaking: [[-beat * 3, -2], [-beat * 3, -2]], happy: [[-6, -9], [-6, -9]],
+      music: [[-beat * 7, 0], [-(1 - beat) * 7, 0]], alert: [[4, 17], [4, 17]], sleep: [[7, -4], [7, -4]],
+    }[e];
+    this._brow ??= [0, 0, 0, 0];
+    [...l, ...r].forEach((v, i) => this._brow[i] += (v - this._brow[i]) * Math.min(dt * 10, 1));
+    let [ly, la, ry, ra] = this._brow;
+    if (q === 'curious') { ry -= w * 12; ra -= w * 8; }
+    if (q === 'skeptic') { ly += w * 5; la += w * 10; ry -= w * 10; }
+    if (q === 'wink') { ly -= w * 8; ry += w * 6; }
+    if (q === 'grin') { ly -= w * 7; ry -= w * 7; la -= w * 6; ra -= w * 6; }
+    el.browL.setAttribute('transform', `translate(0 ${ly * 1.25}) rotate(${la * 1.2})`);
+    el.browR.setAttribute('transform', `translate(0 ${ry * 1.25}) rotate(${ra * 1.2})`);
+    el.status.setAttribute('opacity', e === 'alert' ? (t % 0.5 < 0.25 ? 1 : 0.15) : e === 'thinking' ? 0.55 + Math.sin(t * 7) * 0.45 : e === 'sleep' ? 0.2 : 1);
+    let lean = { listening: -3, thinking: 3.5, music: Math.sin(t * 3.5) * 3, alert: Math.sin(t * 28) * 1.2, speaking: Math.sin(t * 2.3) * 1.2 }[e] ?? 0;
+    if (q === 'curious') lean = w * 4.5;
+    if (q === 'skeptic') lean = -w * 3;
+    let bob = e === 'sleep' ? Math.sin(t * 1.1) * 1.6 : Math.sin(t * 1.8) * 0.9;
+    if (e === 'happy') bob = -Math.abs(Math.sin(t * 7)) * 6;
+    if (q === 'grin') bob -= w * 5;
+    this._lean = (this._lean ?? 0) + (lean - (this._lean ?? 0)) * Math.min(dt * 12, 1);
+    el.head.setAttribute('transform', `translate(0 ${bob}) rotate(${this._lean} 200 440)`);
+  }
+
+  _startQuirk(type) {
+    this._quirk = { type, start: performance.now() / 1000, dur: type === 'wink' ? 0.8 : type === 'look' ? 2.4 : 1.7 };
+  }
+
+  _mouth(e, t) {
+    if (e === 'speaking') {
+      const h = 3 + Math.abs(Math.sin(t * 11) * Math.sin(t * 4.3 + 1)) * 13;
+      const w = 34 + Math.sin(t * 6) * 8;
+      return `M${200 - w} 321Q200 ${321 - h} ${200 + w} 321Q200 ${321 + h} ${200 - w} 321Z`;
+    }
+    if (e === 'music') {
+      const p = [...Array(17)].map((_, i) => `${160 + i * 5} ${321 + (i % 16 ? Math.sin(t * 9 + i * 1.3) * 7 : 0)}`);
+      return 'M' + p.join('L') + 'L' + p.reverse().join('L') + 'Z';
+    }
+    if (e === 'happy') return 'M168 314Q200 346 232 314Q200 326 168 314Z';
+    if (e === 'alert') return 'M185 321a15 11 0 1 0 30 0a15 11 0 1 0-30 0Z';
+    if (e === 'listening') return 'M188 321a12 6 0 1 0 24 0a12 6 0 1 0-24 0Z';
+    if (e === 'thinking') return 'M178 323L222 318Z';
+    if (e === 'sleep') return 'M184 321L216 321Z';
+    return 'M172 319Q200 328 228 319Q200 328 172 319Z';
+  }
+
+  getCardSize() { return 8; }
+  getGridOptions() { return { columns: 12, min_columns: 6 }; }
+  static getStubConfig() { return { reactions: [] }; }
+}
+
+customElements.define('ziggy-avatar-card', ZiggyAvatarCard);
+window.customCards = window.customCards || [];
+window.customCards.push({ type: 'ziggy-avatar-card', name: 'Ziggy Avatar', description: 'Animierter Avatar mit Reaktionen' });

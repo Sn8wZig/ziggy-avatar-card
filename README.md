@@ -1,2 +1,5 @@
-# ziggy-avatar-card
-Animierter Avatar für Home Assistant
+# Ziggy Avatar Card
+
+Animierter Avatar als Lovelace-Karte fuer Home Assistant.
+
+Kartentyp: `custom:ziggy-avatar-card`
