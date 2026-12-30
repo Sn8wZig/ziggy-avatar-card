@@ -152,7 +152,7 @@ class ZiggyAvatarCard extends HTMLElement {
     q('.wrap').addEventListener('click', () => { this._startQuirk(['wink', 'grin', 'spin'][this._taps++ % 3]); });
     this._taps = 0; this._quirk = null; this._next = 0;
     q('.wrap').addEventListener('dblclick', () => {
-      const id = this._config.assistant;
+      const id = [this._config.assistant].flat()[0];
       if (id) this.dispatchEvent(new CustomEvent('hass-more-info', { bubbles: true, composed: true, detail: { entityId: id } }));
     });
     this._angle = 0; this._speed = 0; this._lid = 0.2; this._key = '';
@@ -179,14 +179,28 @@ class ZiggyAvatarCard extends HTMLElement {
     const active = c.reactions.filter(r => r.mode !== 'event' && this._state(r.entity) === String(r.state ?? 'on'));
     const urgent = [...active, event].find(r => r?.priority);
     if (urgent) return urgent;
-    const voice = { listening: 'listening', processing: 'thinking', responding: 'speaking' }[this._state(c.assistant)];
+    const states = [c.assistant].flat().map(id => this._state(id));
+    const voice = [['listening', 'listening'], ['processing', 'thinking'], ['responding', 'speaking']].find(([s]) => states.includes(s))?.[1];
     if (voice) return { emotion: voice };
     if (event) return event;
     if (active[0]) return active[0];
-    if (this._state(c.media_player) === 'playing')
-      return { emotion: 'music', text: this._hass.states[c.media_player].attributes.media_title };
-    if (c.sleep && this._state(c.sleep.entity) === String(c.sleep.state ?? 'on')) return { emotion: 'sleep' };
+    const playing = [c.media_player].flat().filter(id => this._state(id) === 'playing').map(id => this._hass.states[id].attributes);
+    // Sprachausgabe (TTS) auf einem Player = sprechen, alles andere = Musik
+    const isTts = m => /tts_proxy|media-source:\/\/tts/.test(m.media_content_id ?? '');
+    if (playing.some(isTts)) return { emotion: 'speaking' };
+    if (playing.length) return { emotion: 'music', text: playing[0].media_title };
+    if (this._isSleeping()) return { emotion: 'sleep' };
     return { emotion: 'idle' };
+  }
+
+  _isSleeping() {
+    const s = this._config.sleep;
+    if (!s) return false;
+    if (s.entity) return this._state(s.entity) === String(s.state ?? 'on');
+    if (!s.from || !s.to) return false;
+    const min = v => { const [h, m] = String(v).split(':').map(Number); return h * 60 + (m || 0); };
+    const d = new Date(), now = d.getHours() * 60 + d.getMinutes(), from = min(s.from), to = min(s.to);
+    return from < to ? now >= from && now < to : now >= from || now < to; // auch ueber Mitternacht
   }
 
   _update() {
