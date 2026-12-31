@@ -24,7 +24,7 @@ const SYMBOLS = {
   mail:    '<path d="M-27-17h54v34h-54ZM-27-17L0 4l27-21" fill="none"/>',
 };
 
-const blade = 'M-3-5C-15-13-17-34-5-43C4-49 17-43 15-33C13-22 8-10 4-4Z';
+const blade = 'M-2-6C-6-15-12-33-5-41C0-46 11-43 10-35C9-26 5-15 2-6Z';
 const range = n => [...Array(n).keys()];
 const screw = (x, y, r = 4.5) => `<g transform="translate(${x} ${y})"><circle r="${r+1.6}" fill="#050607"/><circle r="${r}" fill="url(#steel)"/><path d="M${-r*.55} 0H${r*.55}M0 ${-r*.55}V${r*.55}" stroke="#2a2d33" stroke-width="1.4"/></g>`;
 const eye = (s, x) => `
@@ -90,8 +90,8 @@ const SVG = `
   <path d="M298 130H326" stroke="#0c0d10" stroke-width="13" stroke-linecap="round"/><path d="M298 127H326" stroke="#4a505c" stroke-width="2"/>
   <g transform="translate(332 130)">
     <circle id="blur" r="45" fill="#ff9a14" opacity="0"/>
-    <g id="rotor">${range(5).map(i => `<g transform="rotate(${i*72})"><path d="${blade}" fill="url(#prop)" fill-opacity=".9" stroke="#ffe0a8" stroke-width=".8"/><path d="M0-7C-6-18-7-30-1-40" stroke="#fff" stroke-opacity=".45" fill="none"/></g>`).join('')}</g>
-    <circle r="10" fill="url(#steel)"/><circle r="6.5" fill="#c9421a"/><circle r="2.5" fill="url(#steel)"/>
+    <g id="rotor">${range(5).map(i => `<g transform="rotate(${i*72})"><path d="${blade}" fill="url(#prop)" fill-opacity=".9" stroke="#ffe0a8" stroke-width=".5"/><path d="M0-7C-6-18-7-30-1-40" stroke="#fff" stroke-opacity=".45" fill="none"/></g>`).join('')}</g>
+    <circle r="7" fill="url(#steel)"/><circle r="4.5" fill="#c9421a"/><circle r="1.8" fill="url(#steel)"/>
   </g>
 
   <path d="M100 212Q100 206 112 206H288Q300 206 300 212L310 232V404Q310 438 276 442H124Q90 438 90 404V232Z" fill="url(#shell)"/>
@@ -142,6 +142,7 @@ class ZiggyAvatarCard extends HTMLElement {
       .led{animation:p 1.6s infinite}@keyframes p{50%{opacity:.25}}
     </style><ha-card class="wrap">${SVG}</ha-card>`;
     if (this._config.float) this._applyFloat(this._config.float === true ? {} : this._config.float);
+    if (this._config.bubble) this._applyBubble(String(this._config.bubble));
     const q = s => this.shadowRoot.querySelector(s);
     const all = s => [...this.shadowRoot.querySelectorAll(s)];
     this._el = { rotor: q('#rotor'), mouth: q('#mouth'), symbol: q('#symbol'), label: q('#label'),
@@ -169,6 +170,26 @@ class ZiggyAvatarCard extends HTMLElement {
       svg{max-height:none}`;
     this.shadowRoot.append(style);
     if (f.background === 'transparent') this.shadowRoot.querySelector('svg > rect').setAttribute('fill', 'none');
+  }
+
+  // Grosse Darstellung mit Sprechblase, z. B. fuer ein Vollbild-Popup
+  _applyBubble(text) {
+    const card = this.shadowRoot.querySelector('.wrap'), svg = card.querySelector('svg');
+    svg.setAttribute('viewBox', '44 38 338 452'); // Leerraum abschneiden
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = text;
+    card.prepend(bubble);
+    const style = document.createElement('style');
+    style.textContent = `
+      .wrap{display:flex!important;flex-direction:column;align-items:center;border:none!important;box-shadow:none!important;background:#fff!important}
+      .bubble{position:relative;margin:16px 12px 18px;padding:14px 28px;border-radius:32px;background:#fff;border:3px solid #1c1e23;
+        color:#1c1e23;font:700 clamp(22px,4.5vmin,44px)/1.25 system-ui,sans-serif;text-align:center;animation:pop .45s cubic-bezier(.3,1.6,.5,1) both}
+      .bubble::after{content:'';position:absolute;left:50%;bottom:-11px;width:18px;height:18px;margin-left:-9px;background:#fff;
+        border-right:3px solid #1c1e23;border-bottom:3px solid #1c1e23;transform:rotate(45deg)}
+      @keyframes pop{from{transform:scale(.4);opacity:0}}
+      svg{width:100%;height:calc(100vh - 210px);max-height:none}`;
+    this.shadowRoot.append(style);
   }
 
   set hass(hass) {
@@ -216,6 +237,15 @@ class ZiggyAvatarCard extends HTMLElement {
     return from < to ? now >= from && now < to : now >= from || now < to; // auch ueber Mitternacht
   }
 
+  _isTired() {
+    const from = this._config.sleep?.from;
+    if (!from) return false;
+    const [h, m] = String(from).split(':').map(Number);
+    const d = new Date();
+    const left = (h * 60 + (m || 0) - d.getHours() * 60 - d.getMinutes() + 1440) % 1440;
+    return left > 0 && left <= 60;
+  }
+
   _update() {
     if (!this._hass || !this._el) return;
     const r = this._resolve();
@@ -225,6 +255,8 @@ class ZiggyAvatarCard extends HTMLElement {
     let text = String(r.text ?? emo.text ?? '');
     if (name === 'idle' && !r.text) text = new Date().toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
     const time = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    if (name === 'listening' && this._emotion && this._emotion !== 'listening') this._startQuirk('startle');
+    if (name === 'idle' && this._emotion === 'sleep') this._startQuirk('wake');
     this._emotion = name;
     const key = [name, symbol, text, symbol === 'clock' ? time : ''].join('|');
     if (key === this._key) return;
@@ -244,6 +276,9 @@ class ZiggyAvatarCard extends HTMLElement {
   }
 
   connectedCallback() {
+    this._onPointer = ev => { this._gaze = { x: ev.clientX, y: ev.clientY, at: performance.now() / 1000 }; };
+    window.addEventListener('pointermove', this._onPointer, { passive: true });
+    window.addEventListener('pointerdown', this._onPointer, { passive: true });
     this._timer = setInterval(() => this._update(), 500);
     let last = performance.now();
     const frame = now => {
@@ -254,14 +289,18 @@ class ZiggyAvatarCard extends HTMLElement {
     this._raf = requestAnimationFrame(frame);
   }
 
-  disconnectedCallback() { clearInterval(this._timer); cancelAnimationFrame(this._raf); }
+  disconnectedCallback() {
+    clearInterval(this._timer); cancelAnimationFrame(this._raf);
+    window.removeEventListener('pointermove', this._onPointer);
+    window.removeEventListener('pointerdown', this._onPointer);
+  }
 
   _animate(t, dt) {
     if (!this._el) return;
     const e = this._emotion ?? 'idle', el = this._el;
     let speed = { idle: 25, listening: 120, thinking: 900, speaking: 240, happy: 420, music: 360, alert: 1100, sleep: 0 }[e];
     if (this._state(this._config.rotor) === 'on') speed = 900;
-    if (this._quirk?.type === 'spin' && performance.now() / 1000 < this._quirk.start + this._quirk.dur) speed = 1400;
+    if (['spin', 'wake'].includes(this._quirk?.type) && performance.now() / 1000 < this._quirk.start + this._quirk.dur) speed = 1400;
     this._speed += (speed - this._speed) * Math.min(dt * 3, 1);
     this._angle = (this._angle + this._speed * dt) % 360;
     el.rotor.setAttribute('transform', `rotate(${this._angle})`);
@@ -271,7 +310,8 @@ class ZiggyAvatarCard extends HTMLElement {
     this._lid += (blink - this._lid) * Math.min(dt * 22, 1);
     const now = performance.now() / 1000;
     if (e === 'idle' && now > this._next) {
-      if (this._next) this._startQuirk(['curious', 'look', 'wink', 'spin', 'grin', 'skeptic'][Math.floor(Math.random() * 6)]);
+      const pool = this._isTired() ? ['yawn', 'yawn', 'look'] : ['curious', 'look', 'wink', 'spin', 'grin', 'skeptic'];
+      if (this._next) this._startQuirk(pool[Math.floor(Math.random() * pool.length)]);
       this._next = now + 5 + Math.random() * 5;
     }
     const k = this._quirk && now < this._quirk.start + this._quirk.dur ? this._quirk : null;
@@ -282,6 +322,13 @@ class ZiggyAvatarCard extends HTMLElement {
       if (q === 'wink' && i === 1) v = Math.max(v, Math.min(w * 1.8, 1));
       if (q === 'grin') v = Math.max(v, w * 0.55);
       if (q === 'skeptic' && i === 0) v = Math.max(v, w * 0.55);
+      if (e === 'idle' && this._isTired()) v = Math.max(v, 0.3);
+      if (q === 'yawn') v = Math.max(v, Math.min(w * 1.3, 1));
+      if (q === 'startle') v = 0;
+      if (q === 'wake') { // verschlafen: langsam oeffnen, zweimal blinzeln
+        const p = (now - k.start) / k.dur;
+        v = Math.max(v, p < 0.45 ? 1 - p * 1.3 : (p > 0.55 && p < 0.62) || (p > 0.7 && p < 0.77) ? 1 : 0);
+      }
       l.setAttribute('transform', `translate(0 ${v * 80})`);
     });
 
@@ -290,12 +337,24 @@ class ZiggyAvatarCard extends HTMLElement {
     if (e === 'listening') x = 0;
     if (q === 'look') x = Math.sin((now - k.start) / k.dur * Math.PI * 2) * 13;
     if (q === 'curious') { x += w * 11; y -= w * 6; }
-    el.pupils.forEach(p => p.setAttribute('transform', `translate(${x} ${y})`));
+    const g = this._gaze;
+    if (g && now - g.at < 2.5 && e !== 'thinking') {
+      const r = el.head.ownerSVGElement.getBoundingClientRect();
+      const dx = g.x - (r.left + r.width / 2), dy = g.y - (r.top + r.height * 0.42);
+      const d = Math.hypot(dx, dy) || 1, s = Math.min(d / 150, 1);
+      x = dx / d * 13 * s; y = dy / d * 11 * s;
+    }
+    this._px = (this._px ?? 0) + (x - (this._px ?? 0)) * Math.min(dt * 14, 1);
+    this._py = (this._py ?? 0) + (y - (this._py ?? 0)) * Math.min(dt * 14, 1);
+    el.pupils.forEach(p => p.setAttribute('transform', `translate(${this._px} ${this._py})`));
 
     const tilt = e === 'listening' ? -10 : e === 'music' ? Math.sin(t * 7) * 9 : e === 'alert' ? Math.sin(t * 14) * 8 : 0;
     el.earL.setAttribute('transform', `rotate(${tilt} 104 238)`);
     el.earR.setAttribute('transform', `rotate(${-tilt} 296 238)`);
-    el.mouth.setAttribute('d', this._mouth(q === 'grin' || q === 'wink' ? 'happy' : q === 'skeptic' ? 'thinking' : e, t));
+    const gape = q === 'yawn' || q === 'startle' ? (q === 'yawn' ? w : 0.6) : 0;
+    el.mouth.setAttribute('d', gape
+      ? `M${200 - 10 - gape * 12} 321a${10 + gape * 12} ${3 + gape * 13} 0 1 0 ${20 + gape * 24} 0a${10 + gape * 12} ${3 + gape * 13} 0 1 0 ${-20 - gape * 24} 0Z`
+      : this._mouth(q === 'grin' || q === 'wink' ? 'happy' : q === 'skeptic' ? 'thinking' : e, t));
     // [Hoehe, Neigung]: positive Neigung senkt die Innenseite
     const beat = Math.abs(Math.sin(t * 5));
     const [l, r] = {
@@ -310,6 +369,8 @@ class ZiggyAvatarCard extends HTMLElement {
     if (q === 'skeptic') { ly += w * 5; la += w * 10; ry -= w * 10; }
     if (q === 'wink') { ly -= w * 8; ry += w * 6; }
     if (q === 'grin') { ly -= w * 7; ry -= w * 7; la -= w * 6; ra -= w * 6; }
+    if (q === 'startle') { ly -= w * 12; ry -= w * 12; }
+    if (q === 'yawn') { ly -= w * 6; ry -= w * 6; }
     el.browL.setAttribute('transform', `translate(0 ${ly * 1.25}) rotate(${la * 1.2})`);
     el.browR.setAttribute('transform', `translate(0 ${ry * 1.25}) rotate(${ra * 1.2})`);
     el.status.setAttribute('opacity', e === 'alert' ? (t % 0.5 < 0.25 ? 1 : 0.15) : e === 'thinking' ? 0.55 + Math.sin(t * 7) * 0.45 : e === 'sleep' ? 0.2 : 1);
@@ -319,12 +380,15 @@ class ZiggyAvatarCard extends HTMLElement {
     let bob = e === 'sleep' ? Math.sin(t * 1.1) * 1.6 : Math.sin(t * 1.8) * 0.9;
     if (e === 'happy') bob = -Math.abs(Math.sin(t * 7)) * 6;
     if (q === 'grin') bob -= w * 5;
+    if (q === 'startle') bob -= w * 14;
+    if (q === 'wake' || q === 'yawn') bob -= w * 8;
     this._lean = (this._lean ?? 0) + (lean - (this._lean ?? 0)) * Math.min(dt * 12, 1);
     el.head.setAttribute('transform', `translate(0 ${bob}) rotate(${this._lean} 200 440)`);
   }
 
   _startQuirk(type) {
-    this._quirk = { type, start: performance.now() / 1000, dur: type === 'wink' ? 0.8 : type === 'look' ? 2.4 : 1.7 };
+    this._quirk = { type, start: performance.now() / 1000, dur: { wink: 0.8, look: 2.4, startle: 0.7, wake: 3.5, yawn: 2.8 }[type] ?? 1.7 };
+    this._next = this._quirk.start + this._quirk.dur + 5; // nicht vom Leerlauf unterbrechen
   }
 
   _mouth(e, t) {
