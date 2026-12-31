@@ -1,11 +1,11 @@
 /* Ziggy Avatar Card - lokal, ohne externe Abhaengigkeiten */
 const EMO = {
-  idle:     { color: '#6fd3ff', lid: 0.18, symbol: 'clock',   text: '' },
+  idle:     { color: '#6fd3ff', lid: 0.03, symbol: 'clock',   text: '' },
   listening:{ color: '#35e08a', lid: 0.00, symbol: 'mic',     text: 'Ich höre zu' },
-  thinking: { color: '#ffb13b', lid: 0.35, symbol: 'dots',    text: 'Moment …' },
-  speaking: { color: '#6fd3ff', lid: 0.10, symbol: 'wave',    text: '' },
-  happy:    { color: '#35e08a', lid: 0.42, symbol: 'smile',   text: '' },
-  music:    { color: '#d58cff', lid: 0.30, symbol: 'note',    text: 'Musik' },
+  thinking: { color: '#ffb13b', lid: 0.26, symbol: 'dots',    text: 'Moment …' },
+  speaking: { color: '#6fd3ff', lid: 0.00, symbol: 'wave',    text: '' },
+  happy:    { color: '#35e08a', lid: 0.34, symbol: 'smile',   text: '' },
+  music:    { color: '#d58cff', lid: 0.20, symbol: 'note',    text: 'Musik' },
   alert:    { color: '#ff4d4d', lid: 0.00, symbol: 'warning', text: 'Achtung' },
   sleep:    { color: '#5b6b8c', lid: 1.00, symbol: 'moon',    text: 'Schlafmodus' },
 };
@@ -28,24 +28,18 @@ const blade = 'M-3-5C-15-13-17-34-5-43C4-49 17-43 15-33C13-22 8-10 4-4Z';
 const range = n => [...Array(n).keys()];
 const screw = (x, y, r = 4.5) => `<g transform="translate(${x} ${y})"><circle r="${r+1.6}" fill="#050607"/><circle r="${r}" fill="url(#steel)"/><path d="M${-r*.55} 0H${r*.55}M0 ${-r*.55}V${r*.55}" stroke="#2a2d33" stroke-width="1.4"/></g>`;
 const eye = (s, x) => `
-<circle cx="${x}" cy="240" r="47" fill="#000" opacity=".55" filter="url(#blur6)"/>
-<circle cx="${x}" cy="238" r="44" fill="url(#rim)"/>
-<circle cx="${x}" cy="238" r="39.5" fill="#030405"/>
-<circle cx="${x}" cy="238" r="36" fill="url(#ball)"/>
+<circle cx="${x}" cy="241" r="48" fill="#000" opacity=".3" filter="url(#blur6)"/>
+<circle cx="${x}" cy="238" r="45" fill="url(#rim)"/>
+<circle cx="${x}" cy="238" r="40" fill="url(#white)"/>
 <g clip-path="url(#eye${s})">
   <g class="pupil">
-    <circle class="glow" cx="${x}" cy="238" r="23" opacity=".16" filter="url(#blur6)"/>
-    <circle cx="${x}" cy="238" r="18" fill="#05070a" stroke="#565d69" stroke-width="1.5"/>
-    <circle class="ring" cx="${x}" cy="238" r="13.5" fill="none" stroke-width="3.5" filter="url(#glow)"/>
-    <circle cx="${x}" cy="238" r="10" fill="none" stroke="#2b313b" stroke-width="3" stroke-dasharray="6 2"/>
-    <circle class="glow" cx="${x}" cy="238" r="5" filter="url(#glow)"/>
+    <circle class="glow" cx="${x}" cy="241" r="23"/><circle cx="${x}" cy="241" r="23" fill="url(#iris)" stroke="#000" stroke-opacity=".45" stroke-width="2"/>
+    <circle cx="${x}" cy="241" r="12" fill="#06101f"/>
+    <circle cx="${x-8}" cy="232" r="7.5" fill="#fff"/>
+    <circle cx="${x+9}" cy="250" r="3.5" fill="#fff" opacity=".9"/>
   </g>
-  <path d="M${x-27} 228Q${x-20} 208 ${x+4} 206" stroke="#fff" stroke-opacity=".55" stroke-width="5" stroke-linecap="round" fill="none"/>
-  <circle cx="${x+18}" cy="258" r="3" fill="#fff" opacity=".3"/>
-  <g class="lid"><path d="M${x-48} 110H${x+48}V194Q${x} 214 ${x-48} 194Z" fill="url(#lidg)"/><path d="M${x-48} 194Q${x} 214 ${x+48} 194" stroke="#9aa1ad" stroke-width="2" fill="none"/></g>
-  <circle cx="${x}" cy="238" r="36" fill="url(#shade)"/>
-</g>
-<circle cx="${x}" cy="238" r="43.5" fill="none" stroke="#fff" stroke-opacity=".12"/>`;
+  <g class="lid"><path d="M${x-52} 108H${x+52}V194Q${x} 214 ${x-52} 194Z" fill="url(#lidg)"/><path d="M${x-52} 194Q${x} 214 ${x+52} 194" stroke="#0b0c10" stroke-width="5" fill="none"/></g>
+</g>`;
 const ear = (id, m) => `<g id="${id}"><g transform="${m}">
   <path d="M106 238L72 234" stroke="#08090b" stroke-width="11" stroke-linecap="round"/><path d="M106 236L72 232" stroke="url(#steel)" stroke-width="4" stroke-linecap="round"/>
   <path d="M52 214L68 208L78 218V252L68 262L52 254Z" fill="url(#shell)" stroke="#6a707c" stroke-width="1.2"/>
@@ -64,6 +58,8 @@ const SVG = `
   <linearGradient id="chrome" gradientUnits="userSpaceOnUse" x1="0" y1="-58" x2="0" y2="18"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#aab1bd"/><stop offset=".55" stop-color="#59606c"/><stop offset=".8" stop-color="#c4cad4"/><stop offset="1" stop-color="#6c737f"/></linearGradient>
   <linearGradient id="key" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfe0ff" stop-opacity=".16"/><stop offset="1" stop-color="#cfe0ff" stop-opacity="0"/></linearGradient>
   <radialGradient id="vignette" cx=".5" cy=".45" r=".72"><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".65"/></radialGradient>
+  <radialGradient id="white" cx=".45" cy=".4" r=".65"><stop offset=".55" stop-color="#ffffff"/><stop offset="1" stop-color="#c9d6e8"/></radialGradient>
+  <radialGradient id="iris" cx=".5" cy=".72" r=".72"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#000" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>
   <radialGradient id="shade"><stop offset=".65" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".75"/></radialGradient>
   <linearGradient id="lidg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#111318"/><stop offset=".35" stop-color="#4a505c"/><stop offset="1" stop-color="#15171c"/></linearGradient>
   <linearGradient id="alu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfcfd"/><stop offset=".12" stop-color="#cfd3d9"/><stop offset=".55" stop-color="#a9aeb7"/><stop offset=".9" stop-color="#c3c7ce"/><stop offset="1" stop-color="#5d626c"/></linearGradient>
@@ -74,8 +70,8 @@ const SVG = `
   <filter id="blur6" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6"/></filter>
   <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   <filter id="drop" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="3" dy="6" stdDeviation="5" flood-opacity=".22"/></filter>
-  <clipPath id="eyeL"><circle cx="146" cy="238" r="36"/></clipPath>
-  <clipPath id="eyeR"><circle cx="254" cy="238" r="36"/></clipPath>
+  <clipPath id="eyeL"><circle cx="146" cy="238" r="40"/></clipPath>
+  <clipPath id="eyeR"><circle cx="254" cy="238" r="40"/></clipPath>
 </defs>
 
 <rect width="400" height="500" fill="#fff"/>
@@ -111,8 +107,8 @@ ${eye('L',146)}${eye('R',254)}
 ${ear('earL','')}${ear('earR','translate(400 0) scale(-1 1)')}
 
 ${[['browL','translate(146 180)'],['browR','translate(254 180) scale(-1 1)']].map(([id,m]) => `<g transform="${m}"><g id="${id}" filter="url(#drop)">
-  <path d="M-54 2C-42-20-8-25 45-9Q55-3 48 12C10 3-20 4-44 17Q-57 18-54 2Z" fill="url(#shell)" stroke="#6b7280"/>
-  <path class="ring" d="M-42-2C-24-16 6-16 40-3" fill="none" stroke-width="2.5" stroke-linecap="round"/></g></g>`).join('')}
+  <path d="M-46 4C-34-19 14-24 42-8Q50 0 42 6C16-7-16-7-36 11Q-49 17-46 4Z" fill="url(#shell)" stroke="#6b7280"/>
+  <path d="M-34-4C-18-15 10-16 32-7" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="3" stroke-linecap="round"/></g></g>`).join('')}
 <g filter="url(#drop)">
   <rect x="114" y="295" width="172" height="50" rx="9" fill="url(#alu)"/>
   <rect x="124" y="302" width="152" height="38" rx="19" fill="#0a0b0e" stroke="#676d77"/>
@@ -145,6 +141,7 @@ class ZiggyAvatarCard extends HTMLElement {
       #symbol .d{animation:p 1s infinite}#symbol .d:nth-child(2){animation-delay:.2s}#symbol .d:nth-child(3){animation-delay:.4s}
       .led{animation:p 1.6s infinite}@keyframes p{50%{opacity:.25}}
     </style><ha-card class="wrap">${SVG}</ha-card>`;
+    if (this._config.float) this._applyFloat(this._config.float === true ? {} : this._config.float);
     const q = s => this.shadowRoot.querySelector(s);
     const all = s => [...this.shadowRoot.querySelectorAll(s)];
     this._el = { rotor: q('#rotor'), mouth: q('#mouth'), symbol: q('#symbol'), label: q('#label'),
@@ -156,6 +153,22 @@ class ZiggyAvatarCard extends HTMLElement {
       if (id) this.dispatchEvent(new CustomEvent('hass-more-info', { bubbles: true, composed: true, detail: { entityId: id } }));
     });
     this._angle = 0; this._speed = 0; this._lid = 0.2; this._key = '';
+  }
+
+  // Schwebend unten links, unterhalb eines mittig platzierten Buttons, ohne Rahmen und Schatten
+  _applyFloat(f) {
+    const width = Number(f.width ?? 240), left = Number(f.left ?? 8), bottom = Number(f.bottom ?? 0);
+    const ratio = 338 / 452;
+    this.shadowRoot.querySelector('svg').setAttribute('viewBox', '44 38 338 452'); // Leerraum abschneiden
+    const style = document.createElement('style');
+    style.textContent = `
+      :host{display:block;position:fixed!important;z-index:9999;
+        left:${left}px;bottom:calc(${bottom}px + env(safe-area-inset-bottom, 0px));
+        width:min(${width}px, 55vw, calc((50vh - 44px) * ${ratio}))}
+      .wrap{border:none!important;box-shadow:none!important;background:${f.background === 'transparent' ? 'transparent' : '#fff'}!important}
+      svg{max-height:none}`;
+    this.shadowRoot.append(style);
+    if (f.background === 'transparent') this.shadowRoot.querySelector('svg > rect').setAttribute('fill', 'none');
   }
 
   set hass(hass) {
@@ -329,7 +342,7 @@ class ZiggyAvatarCard extends HTMLElement {
     if (e === 'listening') return 'M188 321a12 6 0 1 0 24 0a12 6 0 1 0-24 0Z';
     if (e === 'thinking') return 'M178 323L222 318Z';
     if (e === 'sleep') return 'M184 321L216 321Z';
-    return 'M172 319Q200 328 228 319Q200 328 172 319Z';
+    return 'M168 315Q200 342 232 315Q200 330 168 315Z';
   }
 
   getCardSize() { return 8; }
