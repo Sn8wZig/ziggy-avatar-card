@@ -553,6 +553,8 @@ const ZM_ICONS = {
   vol: 'M3 9v6h4l5 5V4L7 9zM16.5 12A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z',
   back: 'M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z',
   note: 'M12 3v10.6A4 4 0 1 0 14 17V7h4V3z',
+  search: 'M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
+  close: 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
 };
 const zmIcon = n => `<svg viewBox="0 0 24 24"><path d="${ZM_ICONS[n]}"/></svg>`;
 
@@ -562,6 +564,7 @@ class ZiggyMusicCard extends HTMLElement {
     this._config = config;
     this._players = config.players.map(p => (typeof p === 'string' ? { entity: p } : p));
     this._active = 0; this._path = []; this._loaded = false; this._req = 0;
+    this._searching = false; this._searchQuery = ''; this._searchResults = null;
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     this.shadowRoot.innerHTML = `<style>
       :host{display:block;--accent:#ff9a14}
@@ -593,8 +596,16 @@ class ZiggyMusicCard extends HTMLElement {
       .head{display:flex;align-items:center;gap:12px;margin-bottom:14px;min-height:40px}
       .head h2{margin:0;font-size:22px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .back{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.1);padding:9px}
-      .back[hidden],.all[hidden]{display:none}
+      .back[hidden],.all[hidden],.search-btn[hidden],.search-close[hidden]{display:none}
       .all{padding:10px 18px;border-radius:20px;background:var(--accent);color:#151006;font-weight:700}
+      .search-btn,.search-close{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.1);padding:9px;flex-shrink:0}
+      .search-btn:hover,.search-close:hover{background:rgba(255,255,255,.18)}
+      .search-bar{display:none;flex:1;align-items:center;gap:10px;min-width:0}
+      .search-bar.active{display:flex}
+      .search-bar input{flex:1;min-width:0;height:40px;border:0;border-radius:20px;padding:0 18px;background:rgba(255,255,255,.12);color:#fff;font-size:16px;outline:none}
+      .search-bar input::placeholder{color:rgba(255,255,255,.45)}
+      .search-bar input:focus{background:rgba(255,255,255,.18)}
+      .head.hidden-title h2,.head.hidden-title .all{display:none}
       .grid{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;align-content:start}
       .item{position:relative;text-align:left;min-width:0}
       .thumb{aspect-ratio:1;border-radius:16px;background:linear-gradient(145deg,#333a4b,#181b25) center/cover;display:flex;align-items:center;justify-content:center}
@@ -619,17 +630,33 @@ class ZiggyMusicCard extends HTMLElement {
         <div class="volume">${zmIcon('vol')}<input type="range" min="0" max="100" aria-label="Lautstärke"><span></span></div>
       </section>
       <section class="panel">
-        <div class="head"><button class="back" aria-label="Zurück zur Liste" hidden>${zmIcon('back')}</button><h2>Musik</h2><button class="all" hidden>Alles abspielen</button></div>
+        <div class="head">
+          <button class="back" aria-label="Zurück zur Liste" hidden>${zmIcon('back')}</button>
+          <h2>Musik</h2>
+          <div class="search-bar">
+            <input type="search" placeholder="Suchen …" enterkeyhint="search" autocomplete="off" spellcheck="false">
+            <button class="search-close" aria-label="Suche schließen">${zmIcon('close')}</button>
+          </div>
+          <button class="search-btn" aria-label="Suchen">${zmIcon('search')}</button>
+          <button class="all" hidden>Alles abspielen</button>
+        </div>
         <div class="grid"></div>
       </section>
     </div>`;
     const q = s => this.shadowRoot.querySelector(s);
     this._el = { bg: q('.bg'), rooms: q('.rooms'), art: q('.art'), title: q('.title'), artist: q('.artist'), main: q('.main'), sh: q('.sh'),
-      range: q('input'), pct: q('.volume span'), back: q('.back'), head: q('h2'), all: q('.all'), grid: q('.grid') };
+      range: q('input[type=range]'), pct: q('.volume span'), back: q('.back'), head: q('.head'), headTitle: q('h2'), all: q('.all'), grid: q('.grid'),
+      searchBtn: q('.search-btn'), searchBar: q('.search-bar'), searchInput: q('.search-bar input'), searchClose: q('.search-close') };
     this._players.forEach((p, i) => {
       const b = document.createElement('button');
       b.className = 'room';
-      b.addEventListener('click', () => { this._active = i; this._path = []; this._render(); this._browse(); });
+      b.addEventListener('click', () => {
+        this._active = i;
+        this._path = [];
+        this._closeSearch();
+        this._render();
+        this._browse();
+      });
       this._el.rooms.append(b);
     });
     q('.prev').addEventListener('click', () => this._call('media_previous_track'));
@@ -638,8 +665,44 @@ class ZiggyMusicCard extends HTMLElement {
     this._el.sh.addEventListener('click', () => this._call('shuffle_set', { shuffle: !this._stateObj()?.attributes.shuffle }));
     this._el.range.addEventListener('input', () => { this._sliding = true; this._el.pct.textContent = `${this._el.range.value} %`; });
     this._el.range.addEventListener('change', () => { this._sliding = false; this._call('volume_set', { volume_level: this._el.range.value / 100 }); });
-    this._el.back.addEventListener('click', () => { this._path.pop(); this._browse(); });
+    this._el.back.addEventListener('click', () => {
+      if (this._searching) {
+        this._closeSearch();
+        this._browse();
+        return;
+      }
+      this._path.pop();
+      this._browse();
+    });
     this._el.all.addEventListener('click', () => this._play(this._path[this._path.length - 1]));
+
+    // Suche öffnen / schließen
+    this._el.searchBtn.addEventListener('click', () => this._openSearch());
+    this._el.searchClose.addEventListener('click', () => {
+      this._closeSearch();
+      this._browse();
+    });
+    this._el.searchInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        this._doSearch();
+      } else if (e.key === 'Escape') {
+        this._closeSearch();
+        this._browse();
+      }
+    });
+    // Debounced live search (nach 400 ms)
+    this._searchTimer = null;
+    this._el.searchInput.addEventListener('input', () => {
+      clearTimeout(this._searchTimer);
+      const val = this._el.searchInput.value.trim();
+      if (!val) {
+        this._searchResults = null;
+        this._message('Tippe etwas zum Suchen …');
+        return;
+      }
+      this._searchTimer = setTimeout(() => this._doSearch(), 400);
+    });
   }
 
   set hass(hass) {
@@ -652,6 +715,80 @@ class ZiggyMusicCard extends HTMLElement {
   _stateObj() { return this._hass?.states[this._entity()]; }
   _call(service, data = {}) { this._hass.callService('media_player', service, { entity_id: this._entity(), ...data }); }
   _play(item) { if (item) this._call('play_media', { media_content_id: item.media_content_id, media_content_type: item.media_content_type }); }
+
+  _openSearch() {
+    this._searching = true;
+    this._el.searchBar.classList.add('active');
+    this._el.head.classList.add('hidden-title');
+    this._el.searchBtn.hidden = true;
+    this._el.back.hidden = false;
+    this._el.all.hidden = true;
+    this._el.headTitle.textContent = 'Suche';
+    this._el.searchInput.value = this._searchQuery || '';
+    this._el.searchInput.focus();
+    if (this._searchResults) {
+      this._showSearchResults(this._searchResults);
+    } else {
+      this._message('Tippe etwas zum Suchen …');
+    }
+  }
+
+  _closeSearch() {
+    this._searching = false;
+    this._searchQuery = '';
+    this._searchResults = null;
+    clearTimeout(this._searchTimer);
+    this._el.searchBar.classList.remove('active');
+    this._el.head.classList.remove('hidden-title');
+    this._el.searchBtn.hidden = false;
+    this._el.searchInput.value = '';
+  }
+
+  async _doSearch() {
+    const query = this._el.searchInput.value.trim();
+    if (!query) {
+      this._message('Tippe etwas zum Suchen …');
+      return;
+    }
+    this._searchQuery = query;
+    const el = this._el, req = ++this._req;
+    this._message('Suche läuft …');
+    try {
+      // Home Assistant media_player/search_media
+      const msg = {
+        type: 'media_player/search_media',
+        entity_id: this._entity(),
+        search_query: query,
+      };
+      // Optional: aktuellen Browse-Pfad als Kontext mitschicken (manche Integrationen unterstützen das)
+      const here = this._path[this._path.length - 1];
+      if (here) {
+        msg.media_content_id = here.media_content_id;
+        msg.media_content_type = here.media_content_type;
+      }
+      const result = await this._hass.callWS(msg);
+      if (req !== this._req) return;
+      // Ergebnis kann result, result.result oder children enthalten
+      const items = result?.result ?? result?.children ?? result?.items ?? (Array.isArray(result) ? result : []);
+      this._searchResults = items;
+      this._showSearchResults(items);
+    } catch (err) {
+      if (req === this._req) {
+        // Fallback: manche Integrationen unterstützen search_media nicht → Fehlermeldung
+        this._message(`Suche nicht verfügbar: ${err?.message ?? err}`);
+      }
+    }
+  }
+
+  _showSearchResults(items) {
+    const el = this._el;
+    if (!items || !items.length) {
+      this._message('Keine Ergebnisse gefunden.');
+      return;
+    }
+    el.grid.replaceChildren(...items.map(item => this._tile(item)));
+    el.grid.scrollTop = 0;
+  }
 
   _render() {
     if (!this._hass) return;
@@ -683,10 +820,12 @@ class ZiggyMusicCard extends HTMLElement {
   }
 
   async _browse() {
+    if (this._searching) return; // während der Suche nicht überschreiben
     const el = this._el, here = this._path[this._path.length - 1], req = ++this._req;
     el.back.hidden = !this._path.length;
     el.all.hidden = !here?.can_play;
-    el.head.textContent = here?.title ?? 'Musik';
+    el.headTitle.textContent = here?.title ?? 'Musik';
+    el.searchBtn.hidden = false;
     this._message('Lädt …');
     try {
       const msg = { type: 'media_player/browse_media', entity_id: this._entity() };
@@ -721,6 +860,17 @@ class ZiggyMusicCard extends HTMLElement {
       t.innerHTML = '';
     }
     main.addEventListener('click', () => {
+      if (this._searching) {
+        // Aus der Suche heraus: bei expandierbaren Items in den normalen Browse-Modus wechseln
+        if (item.can_expand) {
+          this._closeSearch();
+          this._path = [item];
+          this._browse();
+        } else if (item.can_play) {
+          this._play(item);
+        }
+        return;
+      }
       if (item.can_expand) { this._path.push(item); this._browse(); } else if (item.can_play) this._play(item);
     });
     wrap.append(main);
