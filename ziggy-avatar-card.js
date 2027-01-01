@@ -1077,29 +1077,9 @@ class ZiggyStatusCard extends HTMLElement {
       .energy-head .total{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
       .energy-head .total small{font-size:13px;font-weight:700;color:var(--txt-2);margin-left:3px}
       .energy-head .today{font-size:12px;color:var(--dim);font-weight:700;text-transform:uppercase;letter-spacing:.8px}
-      .chart{height:170px;border-radius:14px;overflow:hidden;position:relative;
-        background:linear-gradient(180deg,#f7fbff,#fafcff);border:1px solid var(--line-2);padding:12px 14px 26px}
-      .chart .bars{position:absolute;left:14px;right:14px;top:12px;bottom:26px;
-        display:grid;grid-template-columns:repeat(24,1fr);gap:2px;align-items:end}
-      .chart .bar{position:relative;border-radius:4px 4px 2px 2px;
-        background:linear-gradient(180deg,#2b7fff,#6c5ce7);transition:height .6s cubic-bezier(.3,1.2,.5,1);min-height:3px}
-      .chart .bar.peak{background:linear-gradient(180deg,#f59e0b,#f97316)}
-      .chart .bar.future{background:#e6eef7}
-      .chart .bar:hover{filter:brightness(1.12)}
-      .chart .bar:hover::after{content:attr(data-v);position:absolute;bottom:100%;left:50%;
-        transform:translate(-50%,-4px);background:#1a2b3c;color:#fff;font-size:10.5px;font-weight:700;
-        padding:3px 7px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.2)}
-      .chart .x-axis{position:absolute;left:14px;right:14px;bottom:6px;height:16px;
-        display:grid;grid-template-columns:repeat(24,1fr);gap:2px;font-size:9.5px;color:var(--dim);
-        font-weight:700;font-variant-numeric:tabular-nums}
-      .chart .x-axis span{text-align:center;white-space:nowrap}
-      .chart .x-axis span:nth-child(odd){visibility:hidden}
-      .chart .y-grid{position:absolute;left:14px;right:14px;top:12px;bottom:26px;pointer-events:none}
-      .chart .y-grid i{position:absolute;left:0;right:0;height:1px;background:#e6eef7}
-      .chart .y-grid i:nth-child(1){top:0}
-      .chart .y-grid i:nth-child(2){top:33%}
-      .chart .y-grid i:nth-child(3){top:66%}
-      .chart .y-grid i:nth-child(4){bottom:0}
+      .chart{height:200px;border-radius:14px;overflow:hidden;position:relative;
+        background:linear-gradient(180deg,#f7fbff,#fafcff);border:1px solid var(--line-2)}
+      .chart energy-usage-graph{display:block;width:100%;height:100%}
       .chart .empty-note{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
         font-size:12px;color:var(--dim);font-weight:600;pointer-events:none}
       .chart.no-data .empty-note{display:flex}
@@ -1168,10 +1148,8 @@ class ZiggyStatusCard extends HTMLElement {
             <div class="energy-head"><div class="total" id="energyTotal">–<small>kWh</small></div>
               <div class="today" id="energyDay">Heute · 24 h</div></div>
             <div class="chart" id="chart">
-              <div class="y-grid"><i></i><i></i><i></i><i></i></div>
-              <div class="bars" id="bars"></div>
-              <div class="x-axis" id="xaxis"></div>
-              <div class="empty-note" id="emptyNote">Keine Stundenwerte verfügbar</div>
+              <energy-usage-graph></energy-usage-graph>
+              <div class="empty-note" id="emptyNote">Diagramm lädt …</div>
             </div>
           </div>
         </div>
@@ -1189,87 +1167,10 @@ class ZiggyStatusCard extends HTMLElement {
       cpuMetrics: q('#cpuMetrics'), diskMetrics: q('#diskMetrics'), runtimeMetrics: q('#runtimeMetrics'),
       lastError: q('#lastError'), docker: q('#docker'), batt: q('#batt'), people: q('#people'),
       events: q('#events'), energyTotal: q('#energyTotal'), energyDay: q('#energyDay'),
-      bars: q('#bars'), xaxis: q('#xaxis'), chart: q('#chart'), emptyNote: q('#emptyNote'),
+      chart: q('#chart'), emptyNote: q('#emptyNote'), energyGraph: q('energy-usage-graph'),
     };
     this._tickClock();
     this._clockTimer = setInterval(() => this._tickClock(), 1000);
-    this._buildEnergyChart();
-    this._energyLoaded = false;
-    this._energyLoading = false;
-  }
-
-  _buildEnergyChart() {
-    this._el.xaxis.innerHTML = [...Array(24)].map((_, i) =>
-      `<span>${String(i).padStart(2, '0')}</span>`).join('');
-    this._el.bars.innerHTML = [...Array(24)].map(() => `<div class="bar future" style="height:3px"></div>`).join('');
-    this._el.chart.classList.add('no-data');
-  }
-
-  // Holt Stundenwerte (change) via HA recorder statistics
-  async _loadEnergy() {
-    if (!this._hass || this._energyLoading) return;
-    this._energyLoading = true;
-    try {
-      const end = new Date();
-      const start = new Date(end.getTime() - 24 * 3600 * 1000);
-      // Auf volle Stunde runden fuer stabile Buckets
-      start.setMinutes(0, 0, 0);
-      const res = await this._hass.callWS({
-        type: 'recorder/statistics_during_period',
-        start_time: start.toISOString(),
-        end_time: end.toISOString(),
-        statistic_ids: [this._energySensor],
-        period: 'hour',
-        types: ['change'],
-      });
-      const rows = res?.[this._energySensor] ?? [];
-      const data = Array(24).fill(0);
-      const now = new Date();
-      const nowHour = now.getHours();
-      // Map: Stunde → change (kWh) – Statistics liefert 'change' pro Stunde
-      for (const r of rows) {
-        const d = new Date(r.start);
-        const idx = d.getHours();
-        const val = Number(r.change ?? 0);
-        if (idx >= 0 && idx < 24) data[idx] = Math.max(0, val);
-      }
-      // Falls Sensor bereits Tageswert hat, diesen für die Total-Anzeige nutzen
-      const s = this._hass.states[this._energySensor];
-      const stateNum = s && isFinite(Number(s.state)) ? Number(s.state) : null;
-      const totalKwh = stateNum !== null && stateNum >= 0 ? stateNum : data.reduce((a, b) => a + b, 0);
-      this._renderEnergyWithData(data, totalKwh, nowHour);
-      this._energyLoaded = true;
-    } catch (e) {
-      // Fallback: nur State anzeigen, Hinweis im Chart
-      const s = this._hass?.states?.[this._energySensor];
-      const stateNum = s && isFinite(Number(s.state)) ? Number(s.state) : null;
-      this._el.energyTotal.innerHTML = stateNum !== null
-        ? `${stateNum.toFixed(1)}<small>kWh</small>` : `–<small>kWh</small>`;
-      this._el.chart.classList.add('no-data');
-      this._el.emptyNote.textContent = 'Stundenwerte nicht verfügbar';
-    } finally {
-      this._energyLoading = false;
-    }
-  }
-
-  _renderEnergyWithData(data, totalKwh, nowHour) {
-    const max = Math.max(...data, 0.0001);
-    const hasData = data.some(v => v > 0);
-    this._el.energyTotal.innerHTML = totalKwh !== null
-      ? `${totalKwh.toFixed(1)}<small>kWh</small>` : `–<small>kWh</small>`;
-    this._el.chart.classList.toggle('no-data', !hasData);
-    if (!hasData) {
-      this._el.emptyNote.textContent = 'Keine Stundenwerte verfügbar';
-      this._el.bars.innerHTML = [...Array(24)].map(() =>
-        `<div class="bar future" style="height:3px"></div>`).join('');
-      return;
-    }
-    this._el.bars.innerHTML = data.map((v, i) => {
-      const isFuture = i > nowHour;
-      const cls = isFuture ? 'future' : (v >= max * 0.9 ? 'peak' : '');
-      const h = isFuture ? 3 : Math.max(3, (v / max) * 100);
-      return `<div class="bar ${cls}" style="height:${h}%" data-v="${v.toFixed(2)} kWh · ${String(i).padStart(2, '0')}:00"></div>`;
-    }).join('');
   }
 
   _tickClock() {
@@ -1284,11 +1185,26 @@ class ZiggyStatusCard extends HTMLElement {
     this._hass = hass;
     if (!this._el) return;
     this._renderAll();
-    // Energie nur einmalig + alle 5 Min laden (Statistics-Abfrage ist teuer)
-    if (!this._energyLoaded || Date.now() - (this._energyLastLoad ?? 0) > 5 * 60 * 1000) {
-      this._energyLastLoad = Date.now();
-      this._loadEnergy();
+    // Native Energiekarte mit hass versorgen
+    if (this._el.energyGraph) {
+      try {
+        this._el.energyGraph.hass = hass;
+        if (!this._el.energyGraph._configured) {
+          this._el.energyGraph.setConfig({ type: 'energy-usage-graph' });
+          this._el.energyGraph._configured = true;
+        }
+      } catch (e) { /* ignorieren, falls Karte noch nicht bereit */ }
     }
+    // Total aus dem Energy-Dashboard-Sensor holen (falls vorhanden)
+    this._updateEnergyTotal();
+  }
+
+  _updateEnergyTotal() {
+    const s = this._hass?.states?.[this._energySensor];
+    const stateNum = s && isFinite(Number(s.state)) ? Number(s.state) : null;
+    this._el.energyTotal.innerHTML = stateNum !== null
+      ? `${stateNum.toFixed(1)}<small>kWh</small>` : `–<small>kWh</small>`;
+    this._el.chart.classList.remove('no-data');
   }
 
   connectedCallback() { if (this._el) this._tickClock(); }
@@ -1410,23 +1326,32 @@ class ZiggyStatusCard extends HTMLElement {
   }
 
   _renderRuntime() {
-    // Betriebszeit: kann Sekunden (total) ODER Timestamp sein
-    const start = this._num('sensor.system_monitor_betriebszeit');
+    // Betriebszeit: sensor.system_monitor_betriebszeit liefert ISO-Timestamp-String
+    const raw = this._state('sensor.system_monitor_betriebszeit');
     let runtime = '–';
-    if (start !== null && start > 0) {
-      // Plausibilitaet: Timestamp (Unix) ist groesser als 1 Mrd. Sekunden
-      const nowSec = Math.floor(Date.now() / 1000);
-      let sek;
-      if (start > 1e9) {
-        // Timestamp (z. B. 1.7e9 = 2023)
-        sek = Math.max(0, nowSec - Math.floor(start));
+    if (raw && !['unknown', 'unavailable', 'none', ''].includes(raw)) {
+      // Versuch 1: ISO-Datum parsen (z. B. "2026-12-23T12:54:48+00:00")
+      const d = new Date(raw);
+      if (!isNaN(d.getTime())) {
+        const sek = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+        const w = Math.floor(sek / 604800);
+        const t = Math.floor((sek % 604800) / 86400);
+        const h = Math.floor((sek % 86400) / 3600);
+        const m = Math.floor((sek % 3600) / 60);
+        runtime = `${w} W · ${t} T · ${h} Std · ${m} Min`;
       } else {
-        // Wert in Sekunden (total)
-        sek = Math.max(0, Math.floor(start));
+        // Fallback: Zahl (Sekunden oder Unix-Timestamp)
+        const num = Number(raw);
+        if (isFinite(num) && num > 0) {
+          const nowSec = Math.floor(Date.now() / 1000);
+          const sek = num > 1e9 ? Math.max(0, nowSec - Math.floor(num)) : Math.max(0, Math.floor(num));
+          const w = Math.floor(sek / 604800);
+          const t = Math.floor((sek % 604800) / 86400);
+          const h = Math.floor((sek % 86400) / 3600);
+          const m = Math.floor((sek % 3600) / 60);
+          runtime = `${w} W · ${t} T · ${h} Std · ${m} Min`;
+        }
       }
-      const w = Math.floor(sek / 604800), d = Math.floor((sek % 604800) / 86400);
-      const h = Math.floor((sek % 86400) / 3600), m = Math.floor((sek % 3600) / 60);
-      runtime = `${w} W · ${d} T · ${h} Std · ${m} Min`;
     }
     const letzter = this._state('input_datetime.ziggy_manager_letzter_fehler');
     this._el.runtimeMetrics.innerHTML = [
