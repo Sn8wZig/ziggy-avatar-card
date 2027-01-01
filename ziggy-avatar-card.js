@@ -1072,18 +1072,6 @@ class ZiggyStatusCard extends HTMLElement {
       .person .ps .status-dot{width:7px;height:7px;border-radius:50%;background:var(--dim)}
       .person.home .ps .status-dot{background:var(--ok)}
 
-      .energy-wrap{display:flex;flex-direction:column;gap:12px}
-      .energy-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-      .energy-head .total{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
-      .energy-head .total small{font-size:13px;font-weight:700;color:var(--txt-2);margin-left:3px}
-      .energy-head .today{font-size:12px;color:var(--dim);font-weight:700;text-transform:uppercase;letter-spacing:.8px}
-      .chart{height:200px;border-radius:14px;overflow:hidden;position:relative;
-        background:linear-gradient(180deg,#f7fbff,#fafcff);border:1px solid var(--line-2)}
-      .chart energy-usage-graph{display:block;width:100%;height:100%}
-      .chart .empty-note{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
-        font-size:12px;color:var(--dim);font-weight:600;pointer-events:none}
-      .chart.no-data .empty-note{display:flex}
-
       .events{display:flex;flex-direction:column;gap:9px;max-height:230px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
       .ev{display:flex;gap:11px;align-items:flex-start;padding:11px 13px;border-radius:12px;
         background:var(--surface-2);border-left:4px solid var(--dim);font-size:13px;line-height:1.45;color:var(--txt-2)}
@@ -1095,7 +1083,6 @@ class ZiggyStatusCard extends HTMLElement {
       .ev.on .badge{background:#c9f0dc;color:var(--ok)}
       .empty{font-size:12.5px;color:var(--dim);text-align:center;padding:16px}
 
-      .footer{text-align:center;font-size:11.5px;color:var(--dim);letter-spacing:1.4px;text-transform:uppercase;padding:8px 0 4px;font-weight:700}
       @media(max-width:900px){.hero .clock .t{font-size:30px}.hero .clock .d{font-size:12px}
         .people{grid-template-columns:1fr}.cols{grid-template-columns:1fr}}
       @media(max-width:640px){.hero{padding:16px 18px;gap:14px}.hero .logo{width:52px;height:52px;font-size:26px}
@@ -1141,22 +1128,9 @@ class ZiggyStatusCard extends HTMLElement {
         <div class="panel"><h2>${zsIcon('battery')} Zigbee Watchdog</h2><div class="batt" id="batt"></div></div>
       </div>
 
-      <div class="cols">
-        <div class="panel"><h2>${zsIcon('people')} Anwesenheit</h2><div class="people" id="people"></div></div>
-        <div class="panel"><h2>${zsIcon('bolt')} Energieverbrauch</h2>
-          <div class="energy-wrap">
-            <div class="energy-head"><div class="total" id="energyTotal">–<small>kWh</small></div>
-              <div class="today" id="energyDay">Heute · 24 h</div></div>
-            <div class="chart" id="chart">
-              <energy-usage-graph></energy-usage-graph>
-              <div class="empty-note" id="emptyNote">Diagramm lädt …</div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <div class="panel"><h2>${zsIcon('people')} Anwesenheit</h2><div class="people" id="people"></div></div>
 
       <div class="panel"><h2>${zsIcon('history')} Ereignisse</h2><div class="events" id="events"></div></div>
-      <div class="footer">Ziggy · Systemüberwachung · Lokal · Raspberry Pi 5</div>
     </div>`;
 
     const q = s => this.shadowRoot.querySelector(s);
@@ -1166,8 +1140,7 @@ class ZiggyStatusCard extends HTMLElement {
       ringBar: q('#ringBar'), ringIcon: q('#ringIcon'),
       cpuMetrics: q('#cpuMetrics'), diskMetrics: q('#diskMetrics'), runtimeMetrics: q('#runtimeMetrics'),
       lastError: q('#lastError'), docker: q('#docker'), batt: q('#batt'), people: q('#people'),
-      events: q('#events'), energyTotal: q('#energyTotal'), energyDay: q('#energyDay'),
-      chart: q('#chart'), emptyNote: q('#emptyNote'), energyGraph: q('energy-usage-graph'),
+      events: q('#events'),
     };
     this._tickClock();
     this._clockTimer = setInterval(() => this._tickClock(), 1000);
@@ -1185,26 +1158,6 @@ class ZiggyStatusCard extends HTMLElement {
     this._hass = hass;
     if (!this._el) return;
     this._renderAll();
-    // Native Energiekarte mit hass versorgen
-    if (this._el.energyGraph) {
-      try {
-        this._el.energyGraph.hass = hass;
-        if (!this._el.energyGraph._configured) {
-          this._el.energyGraph.setConfig({ type: 'energy-usage-graph' });
-          this._el.energyGraph._configured = true;
-        }
-      } catch (e) { /* ignorieren, falls Karte noch nicht bereit */ }
-    }
-    // Total aus dem Energy-Dashboard-Sensor holen (falls vorhanden)
-    this._updateEnergyTotal();
-  }
-
-  _updateEnergyTotal() {
-    const s = this._hass?.states?.[this._energySensor];
-    const stateNum = s && isFinite(Number(s.state)) ? Number(s.state) : null;
-    this._el.energyTotal.innerHTML = stateNum !== null
-      ? `${stateNum.toFixed(1)}<small>kWh</small>` : `–<small>kWh</small>`;
-    this._el.chart.classList.remove('no-data');
   }
 
   connectedCallback() { if (this._el) this._tickClock(); }
@@ -1330,7 +1283,6 @@ class ZiggyStatusCard extends HTMLElement {
     const raw = this._state('sensor.system_monitor_betriebszeit');
     let runtime = '–';
     if (raw && !['unknown', 'unavailable', 'none', ''].includes(raw)) {
-      // Versuch 1: ISO-Datum parsen (z. B. "2026-12-23T12:54:48+00:00")
       const d = new Date(raw);
       if (!isNaN(d.getTime())) {
         const sek = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
@@ -1340,7 +1292,6 @@ class ZiggyStatusCard extends HTMLElement {
         const m = Math.floor((sek % 3600) / 60);
         runtime = `${w} W · ${t} T · ${h} Std · ${m} Min`;
       } else {
-        // Fallback: Zahl (Sekunden oder Unix-Timestamp)
         const num = Number(raw);
         if (isFinite(num) && num > 0) {
           const nowSec = Math.floor(Date.now() / 1000);
