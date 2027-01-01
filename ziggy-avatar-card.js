@@ -908,12 +908,31 @@ const zsIcon = (n, cls = '', fill = false) => {
 class ZiggyStatusCard extends HTMLElement {
   setConfig(config) {
     this._config = config || {};
-    this._energySensor = config.energy_sensor || 'sensor.system_monitor_energie_gesamt';
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     this._build();
   }
 
   _build() {
+    // ─── Ignore-Liste: diese Entitäten werden NIE als Fehler gemeldet ───
+    this._IGNORE = new Set([
+      // Browser-Mod Sensoren (Flur Tablet)
+      'binary_sensor.flur_tablet_browser_dark_mode',
+      'binary_sensor.flur_tablet_browser_fullykiosk',
+      'sensor.flur_tablet_browser_height',
+      'sensor.flur_tablet_browser_id',
+      'sensor.flur_tablet_browser_path',
+      'sensor.flur_tablet_browser_user',
+      'sensor.flur_tablet_browser_useragent',
+      'sensor.flur_tablet_browser_visibility',
+      'sensor.flur_tablet_browser_width',
+      'update.browser_mod',
+      // Weitere Flur-Tablet-Entitäten
+      'binary_sensor.flur_tablet',
+      'light.flur_tablet_screen',
+      'media_player.flur_tablet',
+      'sensor.flur_tablet_panel',
+    ]);
+
     this._docker = [
       ['Home Assistant', 'binary_sensor.ziggy_docker_uberwachung_docker_homeassistant', 'home'],
       ['Zigbee2MQTT', 'binary_sensor.ziggy_docker_uberwachung_docker_zigbee2mqtt', 'zigbee'],
@@ -1170,12 +1189,16 @@ class ZiggyStatusCard extends HTMLElement {
 
   _computeProblems() {
     const problems = [];
+    const ignored = id => this._IGNORE.has(id) || /^sensor\.flur_tablet_browser_|^binary_sensor\.flur_tablet_browser_/.test(id);
+
     for (const [label, id] of this._docker) {
+      if (ignored(id)) continue;
       const s = this._state(id);
       if (s === 'off') problems.push(`Docker gestoppt: ${label}`);
       else if (s !== 'on') problems.push(`Docker-Status unbekannt: ${label}`);
     }
     for (const id of this._sys) {
+      if (ignored(id)) continue;
       const s = this._state(id);
       if (['unknown', 'unavailable', 'none', ''].includes(s) || s === undefined) problems.push(`${this._name(id)}: nicht erreichbar`);
     }
@@ -1183,6 +1206,7 @@ class ZiggyStatusCard extends HTMLElement {
     if (cpu !== null && cpu >= 80) problems.push(`CPU-Temperatur kritisch: ${cpu} °C`);
     else if (cpu !== null && cpu >= 70) problems.push(`CPU-Temperatur erhöht: ${cpu} °C`);
     for (const [name, bat] of this._batt) {
+      if (ignored(bat)) continue;
       const b = this._state(bat);
       if (['unknown', 'unavailable', 'none', ''].includes(b) || b === undefined) problems.push(`${name}: Batterie-/Sensorstatus nicht verfügbar`);
       else if (isFinite(Number(b)) && Number(b) < 10) problems.push(`${name}: Batterie kritisch (${b}%)`);
@@ -1193,6 +1217,7 @@ class ZiggyStatusCard extends HTMLElement {
       for (const raw of aktive.split('\n')) {
         const e = raw.trim();
         if (!e || verwaltet.has(e)) continue;
+        if (ignored(e)) continue;
         if (this._state(e) === 'unavailable') problems.push(`${this._name(e)}: nicht erreichbar`);
       }
     }
