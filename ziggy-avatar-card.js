@@ -60,6 +60,9 @@ const SVG = `
   <radialGradient id="vignette" cx=".5" cy=".45" r=".72"><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".65"/></radialGradient>
   <radialGradient id="white" cx=".45" cy=".4" r=".65"><stop offset=".55" stop-color="#ffffff"/><stop offset="1" stop-color="#c9d6e8"/></radialGradient>
   <radialGradient id="iris" cx=".5" cy=".72" r=".72"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#000" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>
+  <linearGradient id="sidefill" x1="1" y1="0" x2="0" y2=".25"><stop offset="0" stop-color="#434956"/><stop offset=".35" stop-color="#23262e"/><stop offset="1" stop-color="#07080a"/></linearGradient>
+  <linearGradient id="topface" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8f97a6"/><stop offset="1" stop-color="#2b2f38"/></linearGradient>
+  <linearGradient id="cell" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3f4a"/><stop offset=".45" stop-color="#121419"/><stop offset="1" stop-color="#050608"/></linearGradient>
   <radialGradient id="shade"><stop offset=".65" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".75"/></radialGradient>
   <linearGradient id="lidg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#111318"/><stop offset=".35" stop-color="#4a505c"/><stop offset="1" stop-color="#15171c"/></linearGradient>
   <linearGradient id="alu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfcfd"/><stop offset=".12" stop-color="#cfd3d9"/><stop offset=".55" stop-color="#a9aeb7"/><stop offset=".9" stop-color="#c3c7ce"/><stop offset="1" stop-color="#5d626c"/></linearGradient>
@@ -77,8 +80,31 @@ const SVG = `
 <rect width="400" height="500" fill="#fff"/>
 <ellipse class="halo" cx="200" cy="270" rx="140" ry="160" opacity=".10" filter="url(#blur6)"/>
 <ellipse cx="200" cy="484" rx="120" ry="7" fill="#1b2330" opacity=".22" filter="url(#blur6)"/>
+<g id="side" opacity="0">
+  <ellipse id="sshadow" cy="455" ry="11" fill="#1b2330" opacity=".25" filter="url(#blur6)"/>
+  <path id="stop" fill="url(#topface)" stroke="#8a92a0" stroke-width=".8" stroke-linejoin="round"/>
+  <path id="swall" fill="url(#sidefill)" stroke="#6b7280" stroke-width="1.2" stroke-linejoin="round"/>
+  <path id="sinset" fill="#06070a" fill-opacity=".6" stroke="#fff" stroke-opacity=".18" stroke-linejoin="round"/>
+  <path id="sedge" fill="none" stroke="#b9d4ff" stroke-opacity=".55" stroke-width="2.5"/>
+  <path id="svents" fill="none" stroke="#020304" stroke-width="5" stroke-linecap="round"/>
+  <circle class="sscrew" r="4" fill="url(#steel)" stroke="#050607" stroke-width="1.5"/><circle class="sscrew" r="4" fill="url(#steel)" stroke="#050607" stroke-width="1.5"/><circle class="sscrew" r="4" fill="url(#steel)" stroke="#050607" stroke-width="1.5"/><circle class="sscrew" r="4" fill="url(#steel)" stroke="#050607" stroke-width="1.5"/>
+  <g id="solar">
+    <path d="M24 0V20M60 0V20" stroke="#2a2d34" stroke-width="5" stroke-linecap="round"/><path d="M24 0V20M60 0V20" stroke="url(#steel)" stroke-width="2"/>
+    <rect x="3" y="-34" width="80" height="40" rx="3" fill="url(#cell)" stroke="#4b515d" stroke-width="2.5"/>
+    <path d="M23 -32V4M43 -32V4M63 -32V4M5 -21H81M5 -8H81" stroke="#8b93a1" stroke-opacity=".45" stroke-width="1"/>
+    <path d="M10 -32L32 -32L18 4L5 4V-18Z" fill="#fff" opacity=".07"/>
+  </g>
+  <g id="ring">
+    <circle cx="-5" cy="6" r="49" fill="#000" opacity=".55" filter="url(#blur6)"/>
+    <circle cx="-3" r="47" fill="#14161b"/><circle r="47" fill="url(#rim)"/><circle r="43" fill="url(#steel)"/><circle cx="2" cy="-1" r="40" fill="#050608"/>
+    <circle class="ringglow" r="33" fill="none" stroke-width="12" opacity=".25" filter="url(#blur6)"/>
+    <circle class="rled" r="5" cx="0.0" cy="-33.0" fill="#2c313a"/><circle class="rled" r="5" cx="12.6" cy="-30.5" fill="#2c313a"/><circle class="rled" r="5" cx="23.3" cy="-23.3" fill="#2c313a"/><circle class="rled" r="5" cx="30.5" cy="-12.6" fill="#2c313a"/><circle class="rled" r="5" cx="33.0" cy="-0.0" fill="#2c313a"/><circle class="rled" r="5" cx="30.5" cy="12.6" fill="#2c313a"/><circle class="rled" r="5" cx="23.3" cy="23.3" fill="#2c313a"/><circle class="rled" r="5" cx="12.6" cy="30.5" fill="#2c313a"/><circle class="rled" r="5" cx="0.0" cy="33.0" fill="#2c313a"/><circle class="rled" r="5" cx="-12.6" cy="30.5" fill="#2c313a"/><circle class="rled" r="5" cx="-23.3" cy="23.3" fill="#2c313a"/><circle class="rled" r="5" cx="-30.5" cy="12.6" fill="#2c313a"/><circle class="rled" r="5" cx="-33.0" cy="0.0" fill="#2c313a"/><circle class="rled" r="5" cx="-30.5" cy="-12.6" fill="#2c313a"/><circle class="rled" r="5" cx="-23.3" cy="-23.3" fill="#2c313a"/><circle class="rled" r="5" cx="-12.6" cy="-30.5" fill="#2c313a"/>
+    <circle cx="-4" cy="3" r="21" fill="#000" opacity=".6"/><circle r="20" fill="url(#rim)"/><circle cx="3" cy="-1" r="15" fill="url(#ball)"/><circle class="glow" cx="4" cy="-1" r="4.5" filter="url(#glow)"/><circle cx="-2" cy="-8" r="3" fill="#fff" opacity=".7"/>
+  </g>
+</g>
 <g id="head">
 <g filter="url(#drop)">
+<g class="back">
   <circle cx="75.5" cy="126" r="8" fill="url(#rim)"/><path d="M72 134V196" stroke="#fff" stroke-opacity=".22" stroke-width="1.5"/>
   <rect x="69" y="126" width="13" height="112" rx="6.5" fill="url(#shell)"/><rect x="67" y="200" width="17" height="14" rx="2" fill="url(#steel)"/>
 
@@ -94,6 +120,7 @@ const SVG = `
     <circle r="7" fill="url(#steel)"/><circle r="4.5" fill="#c9421a"/><circle r="1.8" fill="url(#steel)"/>
   </g>
 
+</g>
   <path d="M100 212Q100 206 112 206H288Q300 206 300 212L310 232V404Q310 438 276 442H124Q90 438 90 404V232Z" fill="url(#shell)"/>
   <path d="M100 212Q100 206 112 206H288Q300 206 300 212L310 232V404Q310 438 276 442H124Q90 438 90 404V232Z" fill="url(#front)" stroke="#737a87" stroke-width="1.2"/>
   <path d="M100 212Q100 206 112 206H288Q300 206 300 212L310 232V404Q310 438 276 442H124Q90 438 90 404V232Z" fill="none"/>
@@ -102,6 +129,8 @@ const SVG = `
   <path d="M112 207.5H288" stroke="#fff" stroke-opacity=".35"/>
 </g>
 
+<g class="pop">
+<g class="extr" data-d="1" opacity="0" fill="#07080a" stroke="#3d424d" stroke-width=".6"><circle cx="146" cy="238" r="45"/><circle cx="254" cy="238" r="45"/><rect x="114" y="295" width="172" height="50" rx="9"/><rect x="112" y="350" width="176" height="128" rx="14"/></g><g class="extr" data-d="0.75" opacity="0" fill="#101217" stroke="#3d424d" stroke-width=".6"><circle cx="146" cy="238" r="45"/><circle cx="254" cy="238" r="45"/><rect x="114" y="295" width="172" height="50" rx="9"/><rect x="112" y="350" width="176" height="128" rx="14"/></g><g class="extr" data-d="0.5" opacity="0" fill="#181b21" stroke="#3d424d" stroke-width=".6"><circle cx="146" cy="238" r="45"/><circle cx="254" cy="238" r="45"/><rect x="114" y="295" width="172" height="50" rx="9"/><rect x="112" y="350" width="176" height="128" rx="14"/></g><g class="extr" data-d="0.25" opacity="0" fill="#222630" stroke="#3d424d" stroke-width=".6"><circle cx="146" cy="238" r="45"/><circle cx="254" cy="238" r="45"/><rect x="114" y="295" width="172" height="50" rx="9"/><rect x="112" y="350" width="176" height="128" rx="14"/></g>
 ${eye('L',146)}${eye('R',254)}
 <circle cx="200" cy="238" r="9" fill="url(#rim)"/><circle cx="200" cy="238" r="5.5" fill="#05070a"/><circle id="status" class="glow" cx="200" cy="238" r="3.8" filter="url(#glow)"/>
 ${ear('earL','')}${ear('earR','translate(400 0) scale(-1 1)')}
@@ -116,9 +145,9 @@ ${[['browL','translate(146 180)'],['browR','translate(254 180) scale(-1 1)']].ma
 <path id="mouth" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill-opacity=".35" filter="url(#glow)"/>
 
 <g filter="url(#drop)">
-  <path d="M286 402C338 388 346 434 312 446S262 458 252 470" stroke="#8d929b" stroke-width="7" fill="none" stroke-linecap="round"/>
-  <path d="M286 400C338 386 346 432 312 444" stroke="#e8eaee" stroke-width="2" fill="none"/>
-  <rect x="282" y="392" width="18" height="20" rx="3" fill="url(#steel)"/>
+  <path class="cable" d="M286 402C338 388 346 434 312 446S262 458 252 470" stroke="#8d929b" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <path class="cable" d="M286 400C338 386 346 432 312 444" stroke="#e8eaee" stroke-width="2" fill="none"/>
+  <rect class="cable" x="282" y="392" width="18" height="20" rx="3" fill="url(#steel)"/>
   <rect x="112" y="350" width="176" height="128" rx="14" fill="url(#shell)" stroke="#6b727f"/>
   <rect x="122" y="358" width="156" height="96" rx="4" fill="#02050a" stroke="#000" stroke-width="3"/>
 </g>
@@ -127,6 +156,7 @@ ${[['browL','translate(146 180)'],['browR','translate(254 180) scale(-1 1)']].ma
 <text id="label" x="200" y="443" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12.5" letter-spacing=".5"></text>
 <text x="203" y="471" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" letter-spacing="7" fill="#eef1f6">ZIGGY</text>
 <rect x="122" y="358" width="156" height="96" fill="url(#scan)"/><rect x="122" y="358" width="156" height="96" fill="url(#glass)"/>
+</g>
 </g>
 </svg>`;
 
@@ -146,25 +176,28 @@ class ZiggyAvatarCard extends HTMLElement {
     const q = s => this.shadowRoot.querySelector(s);
     const all = s => [...this.shadowRoot.querySelectorAll(s)];
     this._el = { rotor: q('#rotor'), mouth: q('#mouth'), symbol: q('#symbol'), label: q('#label'),
-      blur: q('#blur'), rings: all('.ring'), halos: all('.halo'), head: q('#head'), status: q('#status'), browL: q('#browL'), browR: q('#browR'), earL: q('#earL'), earR: q('#earR'), lids: all('.lid'), pupils: all('.pupil'), glows: all('.glow') };
-    q('.wrap').addEventListener('click', () => { this._startQuirk(['wink', 'grin', 'spin'][this._taps++ % 3]); });
+      blur: q('#blur'), rings: all('.ring'), halos: all('.halo'), head: q('#head'), status: q('#status'), side: q('#side'), ringglow: q('.ringglow'), ring: q('#ring'), solar: q('#solar'), sshadow: q('#sshadow'), stop: q('#stop'), swall: q('#swall'),
+      sinset: q('#sinset'), sedge: q('#sedge'), svents: q('#svents'), sscrews: all('.sscrew'), back: q('.back'), pop: q('.pop'), extr: all('.extr'), rleds: all('.rled'), cables: all('.cable'), browL: q('#browL'), browR: q('#browR'), earL: q('#earL'), earR: q('#earR'), lids: all('.lid'), pupils: all('.pupil'), glows: all('.glow') };
+    q('.wrap').addEventListener('click', () => { this._startQuirk(['wink', 'turn', 'grin', 'spin'][this._taps++ % 4]); });
     this._taps = 0; this._quirk = null; this._next = 0;
     q('.wrap').addEventListener('dblclick', () => {
       const id = [this._config.assistant].flat()[0];
       if (id) this.dispatchEvent(new CustomEvent('hass-more-info', { bubbles: true, composed: true, detail: { entityId: id } }));
     });
+    if (this._config.lock_scroll && this.isConnected) this._lockScroll();
     this._angle = 0; this._speed = 0; this._lid = 0.2; this._key = '';
   }
 
   // Schwebend unten links, unterhalb eines mittig platzierten Buttons, ohne Rahmen und Schatten
   _applyFloat(f) {
+    const top = f.top === undefined ? null : String(f.top);
     const width = Number(f.width ?? 240), left = Number(f.left ?? 8), bottom = Number(f.bottom ?? 0);
     const ratio = 338 / 452;
     this.shadowRoot.querySelector('svg').setAttribute('viewBox', '44 38 338 452'); // Leerraum abschneiden
     const style = document.createElement('style');
     style.textContent = `
       :host{display:block;position:fixed!important;z-index:9999;
-        left:${left}px;bottom:calc(${bottom}px + env(safe-area-inset-bottom, 0px));
+        left:${left}px;${top === null ? `bottom:calc(${bottom}px + env(safe-area-inset-bottom, 0px))` : `top:${/^\d+$/.test(top) ? top + 'px' : top}`};
         width:min(${width}px, 55vw, calc((50vh - 44px) * ${ratio}))}
       .wrap{border:none!important;box-shadow:none!important;background:${f.background === 'transparent' ? 'transparent' : '#fff'}!important}
       svg{max-height:none}`;
@@ -190,6 +223,39 @@ class ZiggyAvatarCard extends HTMLElement {
       @keyframes pop{from{transform:scale(.4);opacity:0}}
       svg{width:100%;height:calc(100vh - 210px);max-height:none}`;
     this.shadowRoot.append(style);
+  }
+
+  // Verhindert, dass sich die Seite hoch- oder runterziehen laesst (nicht im Bearbeitungsmodus und nicht in Dialogen)
+  _lockScroll() {
+    if (this._unlock) return;
+    const editing = () => /[?&]edit=1/.test(window.location?.search ?? '');
+    if (editing()) return;
+    const saved = [];
+    const fix = el => {
+      saved.push([el, el.style.overflow, el.style.overscrollBehavior]);
+      el.style.overflow = 'hidden'; el.style.overscrollBehavior = 'none';
+    };
+    fix(document.documentElement); fix(document.body);
+    for (let el = this.parentNode || this.getRootNode().host; el; el = el.parentNode || el.host) {
+      if (el.nodeType !== 1 || el === document.body || el === document.documentElement) continue;
+      if (/(auto|scroll)/.test(getComputedStyle(el).overflowY)) fix(el);
+    }
+    window.scrollTo(0, 0);
+    let x = 0, y = 0;
+    const start = e => { x = e.touches[0].clientX; y = e.touches[0].clientY; };
+    const move = e => {
+      if (editing() || e.touches.length > 1 || !e.cancelable) return;
+      if (e.composedPath().some(n => /DIALOG|DRAWER|SIDEBAR|MENU|POPUP/.test(n.tagName ?? ''))) return;
+      if (Math.abs(e.touches[0].clientY - y) > Math.abs(e.touches[0].clientX - x)) e.preventDefault();
+    };
+    window.addEventListener('touchstart', start, { passive: true, capture: true });
+    window.addEventListener('touchmove', move, { passive: false, capture: true });
+    this._unlock = () => {
+      window.removeEventListener('touchstart', start, { capture: true });
+      window.removeEventListener('touchmove', move, { capture: true });
+      saved.forEach(([el, o, b]) => { el.style.overflow = o; el.style.overscrollBehavior = b; });
+      this._unlock = null;
+    };
   }
 
   set hass(hass) {
@@ -273,9 +339,11 @@ class ZiggyAvatarCard extends HTMLElement {
     this._el.halos.forEach(g => g.setAttribute('fill', emo.color));
     this._el.mouth.setAttribute('stroke', emo.color);
     this._el.mouth.setAttribute('fill', emo.color);
+    this._color = emo.color;
   }
 
   connectedCallback() {
+    if (this._config?.lock_scroll) this._lockScroll();
     this._onPointer = ev => { this._gaze = { x: ev.clientX, y: ev.clientY, at: performance.now() / 1000 }; };
     window.addEventListener('pointermove', this._onPointer, { passive: true });
     window.addEventListener('pointerdown', this._onPointer, { passive: true });
@@ -291,6 +359,7 @@ class ZiggyAvatarCard extends HTMLElement {
 
   disconnectedCallback() {
     clearInterval(this._timer); cancelAnimationFrame(this._raf);
+    this._unlock?.();
     window.removeEventListener('pointermove', this._onPointer);
     window.removeEventListener('pointerdown', this._onPointer);
   }
@@ -313,6 +382,11 @@ class ZiggyAvatarCard extends HTMLElement {
       const pool = this._isTired() ? ['yawn', 'yawn', 'look'] : ['curious', 'look', 'wink', 'spin', 'grin', 'skeptic'];
       if (this._next) this._startQuirk(pool[Math.floor(Math.random() * pool.length)]);
       this._next = now + 5 + Math.random() * 5;
+    }
+    this._nextTurn ??= now + 40 + Math.random() * 50;
+    if (e === 'idle' && now > this._nextTurn && !this._isTired()) {
+      this._startQuirk('turn');
+      this._nextTurn = now + 60 + Math.random() * 90;
     }
     const k = this._quirk && now < this._quirk.start + this._quirk.dur ? this._quirk : null;
     const q = k ? k.type : '';
@@ -383,11 +457,64 @@ class ZiggyAvatarCard extends HTMLElement {
     if (q === 'startle') bob -= w * 14;
     if (q === 'wake' || q === 'yawn') bob -= w * 8;
     this._lean = (this._lean ?? 0) + (lean - (this._lean ?? 0)) * Math.min(dt * 12, 1);
-    el.head.setAttribute('transform', `translate(0 ${bob}) rotate(${this._lean} 200 440)`);
+    this._drawTurn(bob, dt, now, e, k);
+  }
+
+  // Drehung in 3D: Front dreht weg, links erscheint die Seitenwand mit LED-Ring
+  _drawTurn(bob, dt, now, e, k) {
+    const el = this._el;
+    const forced = this._state(this._config.ring) === 'on';
+    const wanted = forced || (k?.type === 'turn' && e === 'idle' && now < k.start + k.dur - 0.9);
+    if (wanted && !this._turnStart) this._turnStart = now;
+    // gefederte Bewegung mit leichtem Nachschwingen
+    this._tv = ((this._tv ?? 0) + ((wanted ? 1 : 0) - (this._turn ?? 0)) * 45 * dt) * Math.exp(-9.5 * dt);
+    this._turn = (this._turn ?? 0) + this._tv * dt;
+    const still = !wanted && Math.abs(this._turn) < 0.004 && Math.abs(this._tv) < 0.03;
+    if (still) { this._turn = 0; this._tv = 0; this._turnStart = 0; }
+    const p = Math.max(0, Math.min(this._turn, 1.08));
+    const sx = 1 - 0.3 * p;
+    el.head.setAttribute('transform', `translate(0 ${bob}) rotate(${this._lean * (1 - p)} 200 440) translate(340 0) scale(${sx} 1) translate(-340 0)`);
+    el.back.setAttribute('transform', `translate(${-16 * p} ${-3 * p})`);
+    el.pop.setAttribute('transform', `translate(${9 * p} 0)`);
+    el.extr.forEach(g => {
+      g.setAttribute('opacity', p > 0.02 ? 1 : 0);
+      g.setAttribute('transform', `translate(${-15 * p * g.dataset.d} 0)`);
+    });
+    el.earR.setAttribute('opacity', 1 - Math.min(p, 1));
+    el.cables.forEach(c => c.setAttribute('opacity', 1 - Math.min(p, 1)));
+    el.side.setAttribute('opacity', Math.min(p * 4, 1));
+    if (!p) return;
+
+    // Seitenwand perspektivisch: u = Tiefe (0 vorne, 1 hinten), nach hinten niedriger
+    const edge = 340 - 250 * sx, depth = 122 * p;
+    const P = (u, y) => `${(edge - depth * u).toFixed(1)} ${(320 + (y - 320) * (1 - 0.17 * u * p) + bob).toFixed(1)}`;
+    el.side.removeAttribute('transform');
+    el.swall.setAttribute('d', `M${P(0, 208)}L${P(0.86, 208)}Q${P(1, 210)} ${P(1, 238)}L${P(1, 400)}Q${P(1, 430)} ${P(0.8, 434)}L${P(-0.25, 443)}L${P(0, 300)}Z`);
+    el.stop.setAttribute('d', `M${P(0.02, 209)}L${P(0.88, 209)}L${edge - depth * 0.88 + 22 * p} ${320 - 128 * (1 - 0.15 * p) - 13 * p + bob}L${340 - 60 * sx} ${208 - 15 * p + bob}L${340 - 42 * sx} ${208 + bob}Z`);
+    el.sinset.setAttribute('d', `M${P(0.1, 232)}L${P(0.9, 236)}L${P(0.9, 402)}L${P(0.1, 418)}Z`);
+    el.sedge.setAttribute('d', `M${P(0.01, 228)}L${P(0.01, 426)}`);
+    el.svents.setAttribute('d', [0.24, 0.37, 0.5, 0.63, 0.76].map(u => `M${P(u, 380)}L${P(u, 404)}`).join(''));
+    [[0.17, 245], [0.83, 249], [0.17, 402], [0.83, 392]].forEach(([u, y], i) => {
+      const [cx, cy] = P(u, y).split(' ');
+      el.sscrews[i].setAttribute('cx', cx); el.sscrews[i].setAttribute('cy', cy);
+    });
+    el.ring.setAttribute('transform', `translate(${P(0.52, 316)}) scale(${Math.max(0.86 * p, 0.01)} ${1 - 0.08 * p})`);
+    el.solar.setAttribute('transform', `translate(${edge - depth * 0.93} ${191 + bob}) scale(${Math.max(p, 0.01)} 1)`);
+    el.sshadow.setAttribute('cx', edge - depth / 3); el.sshadow.setAttribute('rx', 60 + depth / 2);
+
+    // Boot-Effekt in Regenbogenfarben: immer eine LED mehr, voll kurz aufblitzen, von vorn
+    const step = Math.floor((now - this._turnStart) / 0.055) % 24;
+    const hue = i => `hsl(${Math.round(i * 22.5 + now * 120) % 360} 100% 58%)`;
+    el.rleds.forEach((led, i) => {
+      const on = step >= 16 ? step % 4 < 2 : i <= step;
+      led.setAttribute('fill', on ? hue(i) : '#2c313a');
+      led.setAttribute('filter', on ? 'url(#glow)' : 'none');
+    });
+    el.ringglow.setAttribute('stroke', hue(Math.min(step, 15)));
   }
 
   _startQuirk(type) {
-    this._quirk = { type, start: performance.now() / 1000, dur: { wink: 0.8, look: 2.4, startle: 0.7, wake: 3.5, yawn: 2.8 }[type] ?? 1.7 };
+    this._quirk = { type, start: performance.now() / 1000, dur: { wink: 0.8, look: 2.4, startle: 0.7, wake: 3.5, yawn: 2.8, turn: 4.5 }[type] ?? 1.7 };
     this._next = this._quirk.start + this._quirk.dur + 5; // nicht vom Leerlauf unterbrechen
   }
 
