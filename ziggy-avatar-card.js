@@ -544,3 +544,196 @@ class ZiggyAvatarCard extends HTMLElement {
 customElements.define('ziggy-avatar-card', ZiggyAvatarCard);
 window.customCards = window.customCards || [];
 window.customCards.push({ type: 'ziggy-avatar-card', name: 'Ziggy Avatar', description: 'Animierter Avatar mit Reaktionen' });
+
+/* ---------- Ziggy Music Card: Raum-Gruppen, Player und Bibliothek fuers Tablet ---------- */
+const ZM_ICONS = {
+  play: 'M8 5v14l11-7z', pause: 'M6 5h4v14H6zM14 5h4v14h-4z',
+  prev: 'M6 6h2v12H6zM20 6v12l-9-6z', next: 'M16 6h2v12h-2zM4 6l9 6-9 6z',
+  shuffle: 'M10.6 9.2 5.4 4 4 5.4l5.2 5.2zM14.5 4l2 2L4 18.6 5.4 20 18 7.5l2 2V4zM14.8 13.4l-1.4 1.4 3.1 3.1-2 2.1H20v-5.5l-2 2z',
+  vol: 'M3 9v6h4l5 5V4L7 9zM16.5 12A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z',
+  back: 'M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z',
+  note: 'M12 3v10.6A4 4 0 1 0 14 17V7h4V3z',
+};
+const zmIcon = n => `<svg viewBox="0 0 24 24"><path d="${ZM_ICONS[n]}"/></svg>`;
+
+class ZiggyMusicCard extends HTMLElement {
+  setConfig(config) {
+    if (!Array.isArray(config.players) || !config.players.length) throw new Error('players fehlt');
+    this._config = config;
+    this._players = config.players.map(p => (typeof p === 'string' ? { entity: p } : p));
+    this._active = 0; this._path = []; this._loaded = false; this._req = 0;
+    if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
+    this.shadowRoot.innerHTML = `<style>
+      :host{display:block;--accent:#ff9a14}
+      *{box-sizing:border-box;font-family:system-ui,sans-serif}
+      button{border:0;background:none;color:inherit;cursor:pointer;padding:0;font:inherit;-webkit-tap-highlight-color:transparent}
+      button:active{transform:scale(.95)}
+      svg{width:100%;height:100%;fill:currentColor}
+      .app{position:relative;overflow:hidden;color:#fff;background:#0c0e14;height:calc(100vh - var(--header-height,56px));display:grid;grid-template-columns:minmax(320px,5fr) 7fr;gap:20px;padding:20px}
+      .bg{position:absolute;inset:-60px;background-size:cover;background-position:center;filter:blur(70px) saturate(1.5);opacity:.38}
+      .panel{position:relative;min-height:0;display:flex;flex-direction:column;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);border-radius:26px;padding:20px}
+      .rooms{display:flex;gap:10px}
+      .room{flex:1;padding:14px 10px;border-radius:16px;background:rgba(255,255,255,.08);font-size:18px;font-weight:600}
+      .room small{display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px}
+      .room.on{background:var(--accent);color:#151006}
+      .cover{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;margin:18px 0}
+      .art{height:100%;max-width:100%;aspect-ratio:1;border-radius:22px;background:linear-gradient(145deg,#2a2f3d,#141720) center/cover;box-shadow:0 20px 50px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center}
+      .art svg{width:35%;height:35%;opacity:.25}
+      .title,.artist{text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .title{font-size:24px;font-weight:700}.artist{font-size:16px;opacity:.65;margin-top:3px;min-height:1.3em}
+      .controls{display:flex;justify-content:center;align-items:center;gap:28px;margin:16px 0}
+      .controls button{width:34px;height:34px}
+      .controls .main{width:72px;height:72px;border-radius:50%;background:#fff;color:#0c0e14;padding:18px}
+      .controls .sh{width:28px;height:28px;opacity:.45}.controls .sh.on{opacity:1;color:var(--accent)}
+      .spacer{width:28px}
+      .volume{display:flex;align-items:center;gap:12px}
+      .volume svg{width:24px;height:24px;flex:none;opacity:.8}
+      input[type=range]{flex:1;accent-color:var(--accent);height:34px}
+      .volume span{width:44px;text-align:right;font-size:14px;opacity:.7}
+      .head{display:flex;align-items:center;gap:12px;margin-bottom:14px;min-height:40px}
+      .head h2{margin:0;font-size:22px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .back{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.1);padding:9px}
+      .back[hidden],.all[hidden]{display:none}
+      .all{padding:10px 18px;border-radius:20px;background:var(--accent);color:#151006;font-weight:700}
+      .grid{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;align-content:start}
+      .item{position:relative;text-align:left;min-width:0}
+      .thumb{aspect-ratio:1;border-radius:16px;background:linear-gradient(145deg,#333a4b,#181b25) center/cover;display:flex;align-items:center;justify-content:center}
+      .thumb svg{width:36%;height:36%;opacity:.35}
+      .name{display:block;font-size:14px;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .go{position:absolute;right:8px;top:8px;width:40px;height:40px;border-radius:50%;background:var(--accent);color:#151006;padding:9px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+      .msg{grid-column:1/-1;opacity:.6;text-align:center;padding:40px 10px}
+      @media (orientation:portrait),(max-width:800px){.app{grid-template-columns:1fr;grid-template-rows:auto auto;height:auto}.cover{height:280px;flex:none}.grid{max-height:60vh}}
+    </style>
+    <div class="app"><div class="bg"></div>
+      <section class="panel">
+        <div class="rooms"></div>
+        <div class="cover"><div class="art">${zmIcon('note')}</div></div>
+        <div class="title"></div><div class="artist"></div>
+        <div class="controls">
+          <button class="sh" aria-label="Zufall">${zmIcon('shuffle')}</button>
+          <button class="prev" aria-label="Zurück">${zmIcon('prev')}</button>
+          <button class="main" aria-label="Wiedergabe"></button>
+          <button class="next" aria-label="Weiter">${zmIcon('next')}</button>
+          <span class="spacer"></span>
+        </div>
+        <div class="volume">${zmIcon('vol')}<input type="range" min="0" max="100" aria-label="Lautstärke"><span></span></div>
+      </section>
+      <section class="panel">
+        <div class="head"><button class="back" aria-label="Zurück zur Liste" hidden>${zmIcon('back')}</button><h2>Musik</h2><button class="all" hidden>Alles abspielen</button></div>
+        <div class="grid"></div>
+      </section>
+    </div>`;
+    const q = s => this.shadowRoot.querySelector(s);
+    this._el = { bg: q('.bg'), rooms: q('.rooms'), art: q('.art'), title: q('.title'), artist: q('.artist'), main: q('.main'), sh: q('.sh'),
+      range: q('input'), pct: q('.volume span'), back: q('.back'), head: q('h2'), all: q('.all'), grid: q('.grid') };
+    this._players.forEach((p, i) => {
+      const b = document.createElement('button');
+      b.className = 'room';
+      b.addEventListener('click', () => { this._active = i; this._path = []; this._render(); this._browse(); });
+      this._el.rooms.append(b);
+    });
+    q('.prev').addEventListener('click', () => this._call('media_previous_track'));
+    q('.next').addEventListener('click', () => this._call('media_next_track'));
+    this._el.main.addEventListener('click', () => this._call('media_play_pause'));
+    this._el.sh.addEventListener('click', () => this._call('shuffle_set', { shuffle: !this._stateObj()?.attributes.shuffle }));
+    this._el.range.addEventListener('input', () => { this._sliding = true; this._el.pct.textContent = `${this._el.range.value} %`; });
+    this._el.range.addEventListener('change', () => { this._sliding = false; this._call('volume_set', { volume_level: this._el.range.value / 100 }); });
+    this._el.back.addEventListener('click', () => { this._path.pop(); this._browse(); });
+    this._el.all.addEventListener('click', () => this._play(this._path[this._path.length - 1]));
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this._render();
+    if (!this._loaded) { this._loaded = true; this._browse(); }
+  }
+
+  _entity() { return this._players[this._active].entity; }
+  _stateObj() { return this._hass?.states[this._entity()]; }
+  _call(service, data = {}) { this._hass.callService('media_player', service, { entity_id: this._entity(), ...data }); }
+  _play(item) { if (item) this._call('play_media', { media_content_id: item.media_content_id, media_content_type: item.media_content_type }); }
+
+  _render() {
+    if (!this._hass) return;
+    const el = this._el;
+    [...el.rooms.children].forEach((b, i) => {
+      const p = this._players[i], s = this._hass.states[p.entity];
+      const status = !s ? 'nicht gefunden' : s.state === 'playing' ? 'spielt' : s.state === 'unavailable' ? 'nicht verfügbar' : 'bereit';
+      b.className = i === this._active ? 'room on' : 'room';
+      b.innerHTML = '<span></span><small></small>';
+      b.firstChild.textContent = p.name ?? s?.attributes.friendly_name ?? p.entity;
+      b.lastChild.textContent = status;
+    });
+    const s = this._stateObj(), a = s?.attributes ?? {};
+    const art = a.entity_picture_local || a.entity_picture;
+    if (art !== this._art) {
+      this._art = art;
+      const css = art ? `url("${String(art).replace(/"/g, '%22')}")` : '';
+      el.art.style.backgroundImage = css; el.bg.style.backgroundImage = css;
+      el.art.innerHTML = art ? '' : zmIcon('note');
+    }
+    el.title.textContent = a.media_title ?? 'Keine Wiedergabe';
+    el.artist.textContent = a.media_artist ?? a.media_album_name ?? '';
+    el.main.innerHTML = zmIcon(s?.state === 'playing' ? 'pause' : 'play');
+    el.sh.className = a.shuffle ? 'sh on' : 'sh';
+    if (!this._sliding) {
+      const v = Math.round((a.volume_level ?? 0) * 100);
+      el.range.value = v; el.pct.textContent = `${v} %`;
+    }
+  }
+
+  async _browse() {
+    const el = this._el, here = this._path[this._path.length - 1], req = ++this._req;
+    el.back.hidden = !this._path.length;
+    el.all.hidden = !here?.can_play;
+    el.head.textContent = here?.title ?? 'Musik';
+    this._message('Lädt …');
+    try {
+      const msg = { type: 'media_player/browse_media', entity_id: this._entity() };
+      if (here) Object.assign(msg, { media_content_id: here.media_content_id, media_content_type: here.media_content_type });
+      const result = await this._hass.callWS(msg);
+      if (req !== this._req) return; // veraltete Antwort
+      const items = result.children ?? [];
+      if (!items.length) return this._message('Hier ist nichts zu finden.');
+      el.grid.replaceChildren(...items.map(item => this._tile(item)));
+      el.grid.scrollTop = 0;
+    } catch (err) {
+      if (req === this._req) this._message(`Bibliothek nicht erreichbar: ${err?.message ?? err}`);
+    }
+  }
+
+  _message(text) {
+    const div = document.createElement('div');
+    div.className = 'msg'; div.textContent = text;
+    this._el.grid.replaceChildren(div);
+  }
+
+  _tile(item) {
+    const wrap = document.createElement('div');
+    wrap.className = 'item';
+    const main = document.createElement('button');
+    main.style.cssText = 'display:block;width:100%;text-align:left';
+    main.innerHTML = `<div class="thumb">${zmIcon('note')}</div><span class="name"></span>`;
+    main.querySelector('.name').textContent = item.title;
+    if (item.thumbnail) {
+      const t = main.querySelector('.thumb');
+      t.style.backgroundImage = `url("${String(item.thumbnail).replace(/"/g, '%22')}")`;
+      t.innerHTML = '';
+    }
+    main.addEventListener('click', () => {
+      if (item.can_expand) { this._path.push(item); this._browse(); } else if (item.can_play) this._play(item);
+    });
+    wrap.append(main);
+    if (item.can_play && item.can_expand) {
+      const go = document.createElement('button');
+      go.className = 'go'; go.setAttribute('aria-label', 'Abspielen'); go.innerHTML = zmIcon('play');
+      go.addEventListener('click', () => this._play(item));
+      wrap.append(go);
+    }
+    return wrap;
+  }
+
+  getCardSize() { return 12; }
+}
+
+if (!customElements.get('ziggy-music-card')) customElements.define('ziggy-music-card', ZiggyMusicCard);
