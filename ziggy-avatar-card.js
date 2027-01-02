@@ -877,7 +877,7 @@ class ZiggyMusicCard extends HTMLElement {
 
 if (!customElements.get('ziggy-music-card')) customElements.define('ziggy-music-card', ZiggyMusicCard);
 
-/* ---------- Ziggy Status Card (bleibt unverändert wie vorher) ---------- */
+/* ---------- Ziggy Status Card (unverändert) ---------- */
 const ZS_ICONS = {
   cpu: 'M4 4h16v16H4zM9 9h6v6H9zM2 9h2M2 15h2M20 9h2M20 15h2M9 2v2M15 2v2M9 20v2M15 20v2',
   temp: 'M12 2a3 3 0 0 0-3 3v7.5a5 5 0 1 0 6 0V5a3 3 0 0 0-3-3zM12 8v6',
@@ -1401,7 +1401,7 @@ window.customCards = window.customCards || [];
 window.customCards.push({ type: 'ziggy-status-card', name: 'Ziggy Status Center', description: 'Helles Status-Dashboard mit System-, Docker-, Zigbee-, Anwesenheits- und Energieüberwachung' });
 
 /* ============================================================
-   ZIGGY HOME CARD – echte Entitäten aus default_view
+   ZIGGY HOME CARD – echte Entitäten, alle offenen Punkte umgesetzt
    ============================================================ */
 class ZiggyHomeCard extends HTMLElement {
   setConfig(config) {
@@ -1411,19 +1411,15 @@ class ZiggyHomeCard extends HTMLElement {
   }
 
   _build() {
-    // ═══════════ Entitäten-Definitionen (1:1 aus views.txt) ═══════════
     this._ENT = {
-      // Wetter
       weather: 'weather.hamburg_innenstadt',
       news: 'sensor.tagesschau_news',
-      // Personen
       persons: [
         { name: 'Antonia', entity: 'binary_sensor.192_168_0_58', steps: 'sensor.sm_s931b_daily_steps', emoji: '👩' },
         { name: 'Kevin',   entity: 'binary_sensor.192_168_0_234', steps: 'sensor.sm_s711b_daily_steps', emoji: '👨' },
       ],
       besuch: 'input_boolean.besuch',
       urlaub: 'input_boolean.urlaubsmodus',
-      // Steuerung
       actions: [
         { name: 'Nachtlicht Wohnzimmer', icon: '🌙', type: 'automation', entity: 'automation.wohnzimmer_nachtlicht', sub: 'Auslösen' },
         { name: 'Gute-Nacht-Geschichte', icon: '📖', type: 'automation', entity: 'automation.ziggy_nachtgeschichte_abspielen', sub: 'Abspielen' },
@@ -1439,7 +1435,8 @@ class ZiggyHomeCard extends HTMLElement {
         'media_player.satellite1_8eff64_sat1_media_player',
         'media_player.satellite1_d13aa8_sat1_media_player',
       ],
-      // Räume
+      // ─── Räume ──────────────────────────────────────────────
+      // "name" wird durch friendly_name aus HA ersetzt, wenn vorhanden (Option C)
       rooms: [
         {
           name: 'Wohnzimmer', icon: '🛋',
@@ -1448,9 +1445,10 @@ class ZiggyHomeCard extends HTMLElement {
             { entity: 'switch.licht_spieleecke_schalter_1', name: 'Spielecke', icon: '💡', type: 'switch' },
             { entity: 'switch.smart_plug_steckdose_1', name: 'Smart Plug 1', icon: '💡', type: 'switch' },
             { entity: 'switch.smart_plug_2_steckdose_1', name: 'Smart Plug 2', icon: '💡', type: 'switch' },
-            { entity: 'switch.licht_fernseher', name: 'Fernseher', icon: '📺', type: 'switch' },
-            { entity: 'sensor.satellite1_ce2d3c_humidity', name: 'Luftfeuchte', icon: '💧', type: 'sensor', unit: '%' },
-            { entity: 'sensor.satellite1_ce2d3c_temperature', name: 'Temperatur', icon: '🌡', type: 'sensor', unit: '°C' },
+            // ─── Korrektur: war fälschlich "Fernseher", ist Licht ───
+            { entity: 'switch.licht_fernseher', name: 'Licht Fernseher', icon: '💡', type: 'switch' },
+            { entity: 'sensor.satellite1_ce2d3c_humidity', name: 'Luftfeuchte', icon: '💧', type: 'sensor', unit: '%', precision: 1 },
+            { entity: 'sensor.satellite1_ce2d3c_temperature', name: 'Temperatur', icon: '🌡', type: 'sensor', unit: '°C', precision: 1 },
             { entity: 'media_player.wohnzimmer', name: 'Mediaplayer', icon: '🔊', type: 'media' },
             { entity: 'binary_sensor.0x54ef4410016ec853_occupancy', name: 'Schlafzimmer Karlo', icon: '🚶', type: 'binary' },
             { entity: 'binary_sensor.0x54ef44100159d2cc_presence', name: 'Raumbelegung', icon: '👥', type: 'binary' },
@@ -1467,11 +1465,11 @@ class ZiggyHomeCard extends HTMLElement {
           name: 'Küche', icon: '🍳',
           devices: [
             { entity: 'switch.kaffeemaschine_steckdose_1', name: 'Kaffeemaschine', icon: '☕', type: 'switch' },
-            { entity: 'sensor.satellite1_8eff64_humidity', name: 'Luftfeuchte', icon: '💧', type: 'sensor', unit: '%' },
-            { entity: 'sensor.satellite1_8eff64_temperature', name: 'Temperatur', icon: '🌡', type: 'sensor', unit: '°C' },
+            { entity: 'sensor.satellite1_8eff64_humidity', name: 'Luftfeuchte', icon: '💧', type: 'sensor', unit: '%', precision: 1 },
+            { entity: 'sensor.satellite1_8eff64_temperature', name: 'Temperatur', icon: '🌡', type: 'sensor', unit: '°C', precision: 1 },
             { entity: 'media_player.satellite1_8eff64_sat1_media_player', name: 'Satellite Küche', icon: '🎙', type: 'media' },
             { entity: 'media_player.sonos_roam', name: 'Sonos Roam', icon: '🔊', type: 'media' },
-            { entity: 'sensor.personen_in_kuche', name: 'Personen', icon: '👥', type: 'sensor', unit: '' },
+            { entity: 'sensor.personen_in_kuche', name: 'Personen', icon: '👥', type: 'sensor', unit: '', precision: 0 },
           ]
         },
         {
@@ -1479,14 +1477,14 @@ class ZiggyHomeCard extends HTMLElement {
           devices: [
             { entity: 'switch.babyphone_steckdose_1', name: 'Babyphone', icon: '📹', type: 'switch' },
             { entity: 'switch.t34_smart_plug_2_schalter_1', name: 'Luftbefeuchter', icon: '💨', type: 'switch' },
-            { entity: 'sensor.wifi_smart_switch_luftfeuchtigkeit', name: 'Luftfeuchte', icon: '💧', type: 'sensor', unit: '%' },
-            { entity: 'sensor.wifi_smart_switch_temperatur', name: 'Temperatur', icon: '🌡', type: 'sensor', unit: '°C' },
-            { entity: 'sensor.wifi_smart_switch_luftqualitat', name: 'Luftqualität', icon: '🌫', type: 'sensor', unit: '' },
+            { entity: 'sensor.wifi_smart_switch_luftfeuchtigkeit', name: 'Luftfeuchte', icon: '💧', type: 'sensor', unit: '%', precision: 1 },
+            { entity: 'sensor.wifi_smart_switch_temperatur', name: 'Temperatur', icon: '🌡', type: 'sensor', unit: '°C', precision: 1 },
+            { entity: 'sensor.wifi_smart_switch_luftqualitat', name: 'Luftqualität', icon: '🌫', type: 'sensor', unit: '', precision: 0 },
             { entity: 'media_player.satellite1_d13aa8_sat1_media_player', name: 'Satellite Schlafzimmer', icon: '🎙', type: 'media' },
           ]
         },
       ],
-      // Ziggy
+      // ─── Ziggy ──────────────────────────────────────────────
       ziggyDevices: [
         { entity: 'switch.wifi_smart_power_strip_steckdose_2', name: 'Aufwecken', icon: '🤖', type: 'switch' },
         { entity: 'switch.wifi_smart_power_strip_steckdose_4', name: 'Ladestation', icon: '🔋', type: 'switch' },
@@ -1497,18 +1495,14 @@ class ZiggyHomeCard extends HTMLElement {
         { entity: 'switch.wifi_smart_power_strip_steckdose_5', name: 'Kamera', icon: '📷', type: 'switch' },
         { entity: 'media_player.satellite1_media_player', name: 'Ziggy Mediaplayer', icon: '🔊', type: 'media' },
       ],
-      // Kamera
       camera: 'camera.192_168_0_153',
       cameraPan: 'input_number.kamera_pan',
       cameraTilt: 'input_number.kamera_tilt',
       cameraHomeScript: 'script.kamera_home_position',
-      // Geburtstage
       anniversaryPrefix: 'sensor.anniversary_',
-      // Auto
       autoTimer: 'timer.auto_laden_timer',
     };
 
-    // ═══════════ HTML ═══════════
     this.shadowRoot.innerHTML = `<style>
       :host{display:block;width:100%;max-width:none!important;
         --bg:#eef3f9;--surface:#fff;--surface-2:#f7fafd;
@@ -1544,52 +1538,59 @@ class ZiggyHomeCard extends HTMLElement {
       .pulse{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(18,183,106,.55);animation:pulse 2.2s infinite}
       @keyframes pulse{70%{box-shadow:0 0 0 9px rgba(18,183,106,0)}100%{box-shadow:0 0 0 0 rgba(18,183,106,0)}}
 
-      /* ZIGGY PANEL */
+      /* ═══════════════════════════════════════════
+         ZIGGY PANEL – Avatar OBEN, Geräte UNTEN
+         ═══════════════════════════════════════════ */
       .ziggy-panel{position:relative;overflow:hidden;border-radius:24px;
         background:
           radial-gradient(140% 90% at 10% -20%,#e8f2ff 0%,transparent 55%),
           radial-gradient(120% 80% at 100% 0%,#ede6ff 0%,transparent 60%),
           linear-gradient(135deg,#ffffff 0%,#f5f9ff 55%,#f1ecff 100%);
         border:1px solid var(--line);box-shadow:var(--shadow);
-        display:grid;grid-template-columns:280px 1fr;gap:24px;padding:20px 24px 20px 20px;align-items:center}
+        display:flex;flex-direction:column;align-items:center;gap:22px;
+        padding:24px 24px 28px}
       .ziggy-panel::after{content:'';position:absolute;inset:0;
         background-image:
           linear-gradient(rgba(43,127,255,.03) 1px,transparent 1px),
           linear-gradient(90deg,rgba(43,127,255,.03) 1px,transparent 1px);
         background-size:32px 32px;pointer-events:none;
         mask-image:radial-gradient(70% 70% at 50% 40%,#000,transparent)}
-      .avatar-stage{position:relative;height:320px;display:grid;place-items:center;z-index:1;
+
+      /* Avatar-Bühne – höher + mehr Platz */
+      .avatar-stage{position:relative;height:420px;width:100%;max-width:480px;display:grid;place-items:center;z-index:1;
         animation:bob 4s ease-in-out infinite}
-      @keyframes bob{50%{transform:translateY(-3px)}}
-      .avatar-stage::before{content:'';position:absolute;width:240px;height:240px;border-radius:50%;
-        background:radial-gradient(circle,rgba(43,127,255,.18),transparent 65%);
-        filter:blur(22px);animation:halo 4s ease-in-out infinite}
+      @keyframes bob{50%{transform:translateY(-4px)}}
+      .avatar-stage::before{content:'';position:absolute;width:340px;height:340px;border-radius:50%;
+        background:radial-gradient(circle,rgba(43,127,255,.22),transparent 65%);
+        filter:blur(28px);animation:halo 4s ease-in-out infinite}
       @keyframes halo{50%{transform:scale(1.08);opacity:.85}}
-      ziggy-avatar-card{width:100%;height:100%;display:block;
+      .avatar-stage ziggy-avatar-card{width:100%;height:100%;display:block;
         --ha-card-background:transparent;--ha-card-box-shadow:none;--ha-card-border-width:0;
         --ha-card-border-radius:0}
-      ziggy-avatar-card::part(card){background:transparent!important;box-shadow:none!important;border:none!important}
+      .avatar-stage ziggy-avatar-card::part(card){background:transparent!important;box-shadow:none!important;border:none!important}
 
-      .ziggy-info{z-index:1;min-width:0}
-      .ziggy-devices{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-      .zdev{position:relative;display:flex;align-items:center;gap:11px;padding:12px 13px;border-radius:14px;
-        background:rgba(255,255,255,.75);border:1px solid var(--line-2);cursor:pointer;
-        transition:all .2s;backdrop-filter:blur(6px);user-select:none;min-height:56px;overflow:hidden}
+      /* Ziggy-Geräte – unter dem Avatar, volle Breite */
+      .ziggy-devices{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;
+        width:100%;max-width:960px;z-index:1}
+      .zdev{position:relative;display:flex;align-items:center;gap:11px;padding:13px 14px;border-radius:14px;
+        background:rgba(255,255,255,.8);border:1px solid var(--line-2);cursor:pointer;
+        transition:all .2s;backdrop-filter:blur(6px);user-select:none;min-height:60px;overflow:hidden}
       .zdev::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--dim);
         transition:background .25s}
       .zdev:hover{background:#fff;border-color:#cfdbe9;box-shadow:var(--shadow-hover);transform:translateY(-1px)}
       .zdev:active{transform:scale(.97)}
       .zdev.on::before{background:var(--ok)}
       .zdev.on{background:var(--ok-bg);border-color:var(--ok-line)}
-      .zdev .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;
-        background:#eaf3ff;color:var(--accent);font-size:17px;transition:all .25s}
+      .zdev .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;flex:none;
+        background:#eaf3ff;color:var(--accent);font-size:18px;transition:all .25s}
       .zdev.on .ic{background:#c9f0dc;color:var(--ok);box-shadow:0 0 12px rgba(18,183,106,.35)}
       .zdev .txt{min-width:0;flex:1}
-      .zdev .n{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .zdev .n{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .zdev .s{font-size:11px;color:var(--dim);font-weight:700;margin-top:2px;letter-spacing:.3px}
       .zdev.on .s{color:var(--ok)}
       .zdev .dot{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}
       .zdev.on .dot{background:var(--ok);box-shadow:0 0 0 3px rgba(18,183,106,.18)}
+      .zdev.hidden{display:none}
 
       /* LAYOUT */
       .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px}
@@ -1649,7 +1650,7 @@ class ZiggyHomeCard extends HTMLElement {
       .badge.on{background:var(--ok-bg);border-color:var(--ok-line);color:var(--ok)}
       .badge.off{background:#e8eef6;border-color:#d6e0ec;color:var(--dim)}
 
-      /* RÄUME – einheitliches grünes Highlight */
+      /* RÄUME */
       .rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
       .room{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;
         box-shadow:var(--shadow);transition:all .2s;min-width:0;position:relative;overflow:hidden}
@@ -1679,19 +1680,14 @@ class ZiggyHomeCard extends HTMLElement {
       }
       .room .r.on .ic{color:var(--ok);filter:drop-shadow(0 0 6px rgba(18,183,106,.7))}
       .room .r.on .val{color:var(--ok);text-shadow:0 0 5px rgba(18,183,106,.4)}
-      .room .r.unavailable{opacity:.5;pointer-events:none}
-      .room .r.unavailable .val{color:var(--dim);font-style:italic}
 
-      /* Typ-spezifische Animationen bei ON */
+      /* Spezifische Animationen */
       .room .r[data-type="light"].on .ic,
       .room .r[data-type="switch"].on .ic{animation:lampGlow 2.4s ease-in-out infinite}
       @keyframes lampGlow{50%{filter:drop-shadow(0 0 12px rgba(18,183,106,1)) brightness(1.15)}}
 
       .room .r[data-icon="☕"].on .ic{animation:coffeeSteam 2.2s ease-in-out infinite}
       @keyframes coffeeSteam{50%{transform:translateY(-2px)}}
-
-      .room .r[data-icon="📺"].on .ic{animation:tvFlicker 1.8s ease-in-out infinite}
-      @keyframes tvFlicker{30%{opacity:.85}60%{opacity:1}}
 
       .room .r[data-icon="📹"].on::after{
         content:'';position:absolute;right:10px;top:50%;transform:translateY(-50%);
@@ -1782,8 +1778,8 @@ class ZiggyHomeCard extends HTMLElement {
 
       @media(max-width:900px){
         .hero .clock .t{font-size:28px}
-        .ziggy-panel{grid-template-columns:200px 1fr;gap:18px;padding:16px}
-        .avatar-stage{height:240px}
+        .avatar-stage{height:320px;max-width:380px}
+        .avatar-stage::before{width:260px;height:260px}
         .cols-2{grid-template-columns:1fr}
         .cam{grid-template-columns:1fr}
         .people{grid-template-columns:1fr}
@@ -1793,8 +1789,8 @@ class ZiggyHomeCard extends HTMLElement {
         .weather .cur{font-size:34px}
       }
       @media(max-width:640px){
-        .ziggy-panel{grid-template-columns:1fr;text-align:center;padding:16px}
-        .avatar-stage{height:220px;order:-1}
+        .avatar-stage{height:260px;max-width:300px}
+        .avatar-stage::before{width:200px;height:200px}
         .ziggy-devices{grid-template-columns:1fr 1fr}
         .panel{padding:15px}
         .rooms{grid-template-columns:1fr}
@@ -1849,9 +1845,7 @@ class ZiggyHomeCard extends HTMLElement {
         <div class="avatar-stage">
           <ziggy-avatar-card id="ziggyAvatar"></ziggy-avatar-card>
         </div>
-        <div class="ziggy-info">
-          <div class="ziggy-devices" id="ziggyDevices"></div>
-        </div>
+        <div class="ziggy-devices" id="ziggyDevices"></div>
       </div>
 
       <div class="cols-2">
@@ -1893,7 +1887,6 @@ class ZiggyHomeCard extends HTMLElement {
       evIcon: q('#evIcon'), evLab: q('#evLab'), evTime: q('#evTime'),
     };
 
-    // Avatar initialisieren
     if (this._el.ziggyAvatar) {
       try { this._el.ziggyAvatar.setConfig({ reactions: [] }); } catch(e){}
     }
@@ -1921,19 +1914,18 @@ class ZiggyHomeCard extends HTMLElement {
   _state(id) { return this._hass?.states?.[id]?.state; }
   _attr(id, a) { return this._hass?.states?.[id]?.attributes?.[a]; }
   _name(id) { return this._attr(id, 'friendly_name') || id; }
-  _call(domain, service, data) {
-    this._hass.callService(domain, service, data);
+  _call(domain, service, data) { this._hass.callService(domain, service, data); }
+  _isAvailable(id) {
+    const s = this._state(id);
+    return s !== undefined && !['unavailable', 'unknown'].includes(s);
   }
-
   _toggleSwitch(entity) {
     const s = this._state(entity);
-    if (s === 'on') this._call('switch', 'turn_off', { entity_id: entity });
-    else this._call('switch', 'turn_on', { entity_id: entity });
+    this._call('switch', s === 'on' ? 'turn_off' : 'turn_on', { entity_id: entity });
   }
   _toggleLight(entity) {
     const s = this._state(entity);
-    if (s === 'on') this._call('light', 'turn_off', { entity_id: entity });
-    else this._call('light', 'turn_on', { entity_id: entity });
+    this._call('light', s === 'on' ? 'turn_off' : 'turn_on', { entity_id: entity });
   }
   _toggleInputBoolean(entity) {
     const s = this._state(entity);
@@ -1954,12 +1946,16 @@ class ZiggyHomeCard extends HTMLElement {
     this._renderAutoTimer();
   }
 
+  // ═══════════ Wetter mit TAGESVORSCHAU ═══════════
   _renderWeather() {
     const el = this._el.weatherBox;
-    const s = this._hass?.states?.[this._ENT.weather];
-    if (!s) { el.innerHTML = `<div class="news" style="color:var(--dim)">Wetter nicht verfügbar</div>`; return; }
+    const entity = this._ENT.weather;
+    if (!this._isAvailable(entity)) {
+      el.innerHTML = `<div style="color:var(--dim);font-size:13px;padding:16px;text-align:center">Wetter nicht verfügbar</div>`;
+      return;
+    }
+    const s = this._hass.states[entity];
     const a = s.attributes;
-    // Icon mapping (HA liefert strings wie 'partlycloudy')
     const condIcon = {
       'sunny': '☀️', 'clear-night': '🌙', 'partlycloudy': '⛅', 'cloudy': '☁️',
       'rainy': '🌧', 'snowy': '❄️', 'snowy-rainy': '🌨', 'fog': '🌫',
@@ -1967,20 +1963,29 @@ class ZiggyHomeCard extends HTMLElement {
       'pouring': '🌧', 'hail': '🌨', 'exceptional': '⚠️'
     };
     const icon = condIcon[a.condition] || '🌤';
-    const temp = a.temperature ?? '–';
-    const hi = a.forecast?.[0]?.temperature ?? '–';
-    const lo = a.forecast?.[0]?.templow ?? '–';
-    const wind = a.wind_speed ?? '–';
-    const hum = a.humidity ?? '–';
+    const temp = a.temperature !== undefined ? Number(a.temperature).toFixed(1) : '–';
+    // Forecast: HA liefert Array mit datetime, temperature, templow, condition
+    const fc = a.forecast || [];
     let forecastHtml = '';
-    if (a.forecast && a.forecast.length) {
-      forecastHtml = `<div class="forecast">` + a.forecast.slice(0,5).map(f => {
+    if (fc.length) {
+      forecastHtml = `<div class="forecast">` + fc.slice(0, 5).map(f => {
         const d = new Date(f.datetime);
         const day = d.toLocaleDateString('de-DE', { weekday: 'short' });
         const ic = condIcon[f.condition] || '🌤';
-        return `<div class="fc"><div class="day">${day}</div><div class="ic">${ic}</div><div class="hi">${Math.round(f.temperature)}°</div><div class="lo">${Math.round(f.templow)}°</div></div>`;
+        return `<div class="fc">
+          <div class="day">${day}</div>
+          <div class="ic">${ic}</div>
+          <div class="hi">${Math.round(f.temperature)}°</div>
+          <div class="lo">${Math.round(f.templow)}°</div>
+        </div>`;
       }).join('') + `</div>`;
+    } else {
+      forecastHtml = `<div style="margin-top:14px;text-align:center;font-size:12px;color:var(--dim)">Keine Vorschau verfügbar</div>`;
     }
+    const hi = fc[0]?.temperature !== undefined ? Math.round(fc[0].temperature) + '°' : '–';
+    const lo = fc[0]?.templow !== undefined ? Math.round(fc[0].templow) + '°' : '–';
+    const wind = a.wind_speed ?? '–';
+    const hum = a.humidity ?? '–';
     el.innerHTML = `
       <div class="weather">
         <div class="icon">${icon}</div>
@@ -1989,8 +1994,8 @@ class ZiggyHomeCard extends HTMLElement {
           <div class="cond">${a.condition ?? ''}</div>
         </div>
         <div class="extra">
-          <div class="row"><span>Höchst</span><b>${hi}°</b></div>
-          <div class="row"><span>Tiefst</span><b>${lo}°</b></div>
+          <div class="row"><span>Höchst</span><b>${hi}</b></div>
+          <div class="row"><span>Tiefst</span><b>${lo}</b></div>
           <div class="row"><span>Wind</span><b>${wind} km/h</b></div>
           <div class="row"><span>Feuchte</span><b>${hum} %</b></div>
         </div>
@@ -2000,25 +2005,34 @@ class ZiggyHomeCard extends HTMLElement {
 
   _renderNews() {
     const el = this._el.newsBox;
-    const s = this._hass?.states?.[this._ENT.news];
-    if (!s) { el.innerHTML = `<div class="empty-news">Keine Nachrichten verfügbar</div>`; return; }
-    const entries = s.attributes?.entries || [];
-    if (!entries.length) { el.innerHTML = `<div class="empty-news">Keine Nachrichten verfügbar</div>`; return; }
-    el.innerHTML = entries.slice(0,3).map(a =>
-      `<div class="item">${(a.title || '').replace(/</g,'&lt;').slice(0,140)}</div>`
+    const entity = this._ENT.news;
+    if (!this._isAvailable(entity)) {
+      el.innerHTML = `<div class="empty-news">Keine Nachrichten verfügbar</div>`;
+      return;
+    }
+    const entries = this._attr(entity, 'entries') || [];
+    if (!entries.length) {
+      el.innerHTML = `<div class="empty-news">Keine Nachrichten verfügbar</div>`;
+      return;
+    }
+    el.innerHTML = entries.slice(0, 3).map(a =>
+      `<div class="item">${(a.title || '').replace(/</g,'&lt;').slice(0, 140)}</div>`
     ).join('');
   }
 
+  // ═══════════ PERSONEN (Name aus HA friendly_name, Option C) ═══════════
   _renderPeople() {
     this._el.peopleBox.innerHTML = this._ENT.persons.map(p => {
+      if (!this._isAvailable(p.entity)) return '';
       const home = this._state(p.entity) === 'on';
       const steps = this._state(p.steps);
+      const name = this._name(p.entity) || p.name; // HA-Name, Fallback
       return `<div class="person ${home ? 'home' : ''}">
         <div class="avatar">${p.emoji}</div>
         <div>
-          <div class="pn">${p.name}</div>
+          <div class="pn">${name}</div>
           <div class="ps"><span class="dot"></span> ${home ? 'Zuhause' : 'Abwesend'}</div>
-          ${steps ? `<div class="steps">${steps} Schritte heute</div>` : ''}
+          ${steps !== undefined && this._isAvailable(p.steps) ? `<div class="steps">${steps} Schritte heute</div>` : ''}
         </div>
       </div>`;
     }).join('');
@@ -2028,22 +2042,31 @@ class ZiggyHomeCard extends HTMLElement {
     const el = this._el.badgesBox;
     const bes = this._state(this._ENT.besuch) === 'on';
     const url = this._state(this._ENT.urlaub) === 'on';
-    el.innerHTML = `
-      <span class="badge ${bes ? 'on' : 'off'}" data-entity="${this._ENT.besuch}">👥 Besuch · ${bes ? 'an' : 'aus'}</span>
-      <span class="badge ${url ? 'on' : 'off'}" data-entity="${this._ENT.urlaub}">🏖 Urlaubsmodus · ${url ? 'an' : 'aus'}</span>
-    `;
+    const besAvailable = this._isAvailable(this._ENT.besuch);
+    const urlAvailable = this._isAvailable(this._ENT.urlaub);
+    let html = '';
+    if (besAvailable) {
+      html += `<span class="badge ${bes ? 'on' : 'off'}" data-entity="${this._ENT.besuch}">👥 ${this._name(this._ENT.besuch)} · ${bes ? 'an' : 'aus'}</span>`;
+    }
+    if (urlAvailable) {
+      html += `<span class="badge ${url ? 'on' : 'off'}" data-entity="${this._ENT.urlaub}">🏖 ${this._name(this._ENT.urlaub)} · ${url ? 'an' : 'aus'}</span>`;
+    }
+    el.innerHTML = html;
     el.querySelectorAll('.badge').forEach(b => {
-      b.addEventListener('click', () => {
-        this._toggleInputBoolean(b.dataset.entity);
-      });
+      b.addEventListener('click', () => this._toggleInputBoolean(b.dataset.entity));
     });
   }
 
+  // ═══════════ RÄUME ═══════════
   _renderRooms() {
     const el = this._el.roomsBox;
     el.innerHTML = this._ENT.rooms.map((room, ri) => {
-      const devs = room.devices.map((d, di) => this._renderRoomDevice(d, ri, di)).join('');
-      const anyOn = room.devices.some(d => ['switch','light'].includes(d.type) && this._state(d.entity) === 'on');
+      const devs = room.devices.map(d => this._renderRoomDevice(d)).join('');
+      const anyOn = room.devices.some(d =>
+        ['switch','light'].includes(d.type) && this._state(d.entity) === 'on'
+      );
+      // Wenn keine sichtbaren Geräte, Raum weglassen
+      if (!devs.trim()) return '';
       return `<div class="room ${anyOn ? 'active' : ''}" data-room-idx="${ri}">
         <div class="head">
           <div class="ic">${room.icon}</div>
@@ -2053,10 +2076,8 @@ class ZiggyHomeCard extends HTMLElement {
       </div>`;
     }).join('');
 
-    // Event-Listener
     el.querySelectorAll('.r[data-toggle-entity]').forEach(r => {
       r.addEventListener('click', () => {
-        if (r.classList.contains('unavailable')) return;
         const entity = r.dataset.toggleEntity;
         const type = r.dataset.type;
         if (type === 'light') this._toggleLight(entity);
@@ -2065,37 +2086,48 @@ class ZiggyHomeCard extends HTMLElement {
     });
   }
 
-  _renderRoomDevice(d, ri, di) {
+  _renderRoomDevice(d) {
+    // ─── Unavailable/Unknown ausblenden ───
+    if (!this._isAvailable(d.entity)) return '';
     const s = this._state(d.entity);
-    const unavailable = !s || ['unavailable', 'unknown'].includes(s);
     const isToggle = ['switch','light'].includes(d.type);
     const isOn = s === 'on';
+    // ─── Off-Entitäten ausblenden (nur switch/light) ───
+    if (isToggle && !isOn) return '';
+
+    // Name aus HA friendly_name, Fallback auf hartcodierten Namen (Option C)
+    const name = this._name(d.entity) || d.name;
+
     let val = '';
     if (d.type === 'sensor') {
-      val = unavailable ? '–' : `${s}${d.unit ? ' ' + d.unit : ''}`;
+      const num = Number(s);
+      const prec = d.precision ?? 1;
+      val = isFinite(num) ? `${num.toFixed(prec)}${d.unit ? ' ' + d.unit : ''}` : s;
     } else if (d.type === 'media') {
-      val = unavailable ? '–' : (s === 'playing' ? 'spielt' : s === 'paused' ? 'pausiert' : s === 'off' ? 'aus' : s);
+      val = s === 'playing' ? 'spielt' : s === 'paused' ? 'pausiert' : s === 'off' ? 'aus' : s;
     } else if (d.type === 'binary') {
-      val = unavailable ? '–' : (isOn ? 'aktiv' : 'frei');
+      val = isOn ? 'aktiv' : 'frei';
     } else {
-      val = unavailable ? '–' : (isOn ? 'an' : 'aus');
+      val = isOn ? 'an' : 'aus';
     }
-    const cls = [ 'r', d.type, isOn && isToggle ? 'on' : '', unavailable ? 'unavailable' : '' ].filter(Boolean).join(' ');
+    const cls = [ 'r', d.type, isOn && isToggle ? 'on' : '' ].filter(Boolean).join(' ');
     const attr = isToggle ? `data-toggle-entity="${d.entity}" data-type="${d.type}"` : '';
     return `<div class="${cls}" ${attr} data-icon="${d.icon}" data-entity="${d.entity}">
       <span class="ic">${d.icon}</span>
-      <span class="lbl">${d.name}</span>
+      <span class="lbl">${name}</span>
       <span class="val">${val}</span>
     </div>`;
   }
 
   _renderActions() {
-    this._el.actionsBox.innerHTML = this._ENT.actions.map((a, i) => `
-      <div class="action" data-action-idx="${i}">
+    this._el.actionsBox.innerHTML = this._ENT.actions.map((a, i) => {
+      // Bei automation: nur anzeigen wenn Entität verfügbar
+      if (a.type === 'automation' && a.entity && !this._isAvailable(a.entity)) return '';
+      return `<div class="action" data-action-idx="${i}">
         <div class="ic">${a.icon}</div>
         <div class="txt"><div class="n">${a.name}</div><div class="a">${a.sub}</div></div>
-      </div>
-    `).join('');
+      </div>`;
+    }).join('');
 
     this._el.actionsBox.querySelectorAll('.action').forEach(el => {
       el.addEventListener('click', () => {
@@ -2111,10 +2143,9 @@ class ZiggyHomeCard extends HTMLElement {
             options: { voice: 'de-DE-Neural2-H' }
           });
         } else if (a.type === 'assist') {
-          // Assist öffnen
-          this.dispatchEvent(new CustomEvent('hass-more-info', { bubbles: true, composed: true, detail: { entityId: 'assist_satellite.ziggy' } }));
           const fire = new Event('show-dialog', { bubbles: true, composed: true });
-          fire.detail = { dialogTag: 'ha-voice-command-dialog', dialogImport: 'voice-command-dialog', dialogParams: { pipeline_id: a.pipeline_id, start_listening: false } };
+          fire.detail = { dialogTag: 'ha-voice-command-dialog', dialogImport: 'voice-command-dialog',
+            dialogParams: { pipeline_id: a.pipeline_id, start_listening: false } };
           window.dispatchEvent(fire);
         }
         this._flash(el);
@@ -2124,36 +2155,39 @@ class ZiggyHomeCard extends HTMLElement {
 
   _renderCamera() {
     const el = this._el;
-    el.camEntity.textContent = this._ENT.camera;
-    // Feed
     const entity = this._ENT.camera;
-    const s = this._state(entity);
-    if (!s || s === 'unavailable') {
+    if (!this._isAvailable(entity)) {
+      el.camEntity.textContent = '';
       el.camFeed.innerHTML = `<div class="offline">📷</div>`;
-    } else {
-      const url = `/api/camera_proxy/${entity}?token=${this._hass.states[entity]?.attributes?.access_token || ''}`;
-      el.camFeed.innerHTML = `<img src="${url}" alt="Kamera">`;
+      el.camControls.innerHTML = '';
+      return;
     }
+    el.camEntity.textContent = this._name(entity) || entity;
+    // Live-Feed
+    const url = `/api/camera_proxy/${entity}?token=${this._attr(entity, 'access_token') || ''}`;
+    el.camFeed.innerHTML = `<img src="${url}" alt="Kamera">`;
     // Slider
     const pan = parseFloat(this._state(this._ENT.cameraPan)) || 0;
     const tilt = parseFloat(this._state(this._ENT.cameraTilt)) || 0;
-    const panMin = this._attr(this._ENT.cameraPan, 'min') ?? -180;
-    const panMax = this._attr(this._ENT.cameraPan, 'max') ?? 180;
-    const tiltMin = this._attr(this._ENT.cameraTilt, 'min') ?? -45;
-    const tiltMax = this._attr(this._ENT.cameraTilt, 'max') ?? 45;
+    const panMin = parseFloat(this._attr(this._ENT.cameraPan, 'min') ?? -180);
+    const panMax = parseFloat(this._attr(this._ENT.cameraPan, 'max') ?? 180);
+    const tiltMin = parseFloat(this._attr(this._ENT.cameraTilt, 'min') ?? -45);
+    const tiltMax = parseFloat(this._attr(this._ENT.cameraTilt, 'max') ?? 45);
+    const panPct = ((pan - panMin) / (panMax - panMin)) * 100;
+    const tiltPct = ((tilt - tiltMin) / (tiltMax - tiltMin)) * 100;
     el.camControls.innerHTML = `
-      <div class="slider" data-slider="pan">
+      <div class="slider">
         <label>Pan <span class="v" id="panVal">${pan}°</span></label>
         <div class="track" data-track data-entity="${this._ENT.cameraPan}" data-min="${panMin}" data-max="${panMax}">
-          <div class="fill" style="width:${((pan - panMin) / (panMax - panMin)) * 100}%"></div>
-          <div class="thumb" style="left:${((pan - panMin) / (panMax - panMin)) * 100}%"></div>
+          <div class="fill" style="width:${panPct}%"></div>
+          <div class="thumb" style="left:${panPct}%"></div>
         </div>
       </div>
-      <div class="slider" data-slider="tilt">
+      <div class="slider">
         <label>Tilt <span class="v" id="tiltVal">${tilt}°</span></label>
         <div class="track" data-track data-entity="${this._ENT.cameraTilt}" data-min="${tiltMin}" data-max="${tiltMax}">
-          <div class="fill" style="width:${((tilt - tiltMin) / (tiltMax - tiltMin)) * 100}%"></div>
-          <div class="thumb" style="left:${((tilt - tiltMin) / (tiltMax - tiltMin)) * 100}%"></div>
+          <div class="fill" style="width:${tiltPct}%"></div>
+          <div class="thumb" style="left:${tiltPct}%"></div>
         </div>
       </div>
       <div class="home-btn" id="camHome">
@@ -2175,8 +2209,7 @@ class ZiggyHomeCard extends HTMLElement {
         fill.style.width = pct + '%';
         thumb.style.left = pct + '%';
         const val = min + (max - min) * (pct / 100);
-        const labelId = entity === this._ENT.cameraPan ? '#panVal' : '#tiltVal';
-        const lbl = el.camControls.querySelector(labelId);
+        const lbl = el.camControls.querySelector(entity === this._ENT.cameraPan ? '#panVal' : '#tiltVal');
         if (lbl) lbl.textContent = Math.round(val) + '°';
       };
       const end = e => {
@@ -2204,37 +2237,40 @@ class ZiggyHomeCard extends HTMLElement {
     }
   }
 
+  // ═══════════ ZIGGY GERÄTE ═══════════
   _renderZiggy() {
     this._el.ziggyDevices.innerHTML = this._ENT.ziggyDevices.map(d => {
+      // ─── Unavailable/off ausblenden ───
+      if (!this._isAvailable(d.entity)) return '';
       const s = this._state(d.entity);
-      const unavailable = !s || ['unavailable', 'unknown'].includes(s);
       const isSwitch = d.type === 'switch';
       const isOn = isSwitch && s === 'on';
-      const status = unavailable ? 'n/a'
-        : isSwitch ? (isOn ? 'an' : 'aus')
+      if (isSwitch && !isOn) return '';
+
+      const name = this._name(d.entity) || d.name;
+      const status = isSwitch ? 'an'
         : (s === 'playing' ? 'spielt' : s === 'paused' ? 'pausiert' : s === 'off' ? 'aus' : s);
-      return `<div class="zdev ${isOn ? 'on' : ''} ${unavailable ? 'unavailable' : ''}"
-        data-entity="${d.entity}" data-type="${d.type}">
+      return `<div class="zdev ${isOn ? 'on' : ''}" data-entity="${d.entity}" data-type="${d.type}">
         <div class="ic">${d.icon}</div>
-        <div class="txt"><div class="n">${d.name}</div><div class="s">${status}</div></div>
+        <div class="txt"><div class="n">${name}</div><div class="s">${status}</div></div>
         <div class="dot"></div>
       </div>`;
     }).join('');
     this._el.ziggyDevices.querySelectorAll('.zdev').forEach(el => {
       el.addEventListener('click', () => {
-        if (el.classList.contains('unavailable')) return;
         const entity = el.dataset.entity;
         const type = el.dataset.type;
         if (type === 'switch') this._toggleSwitch(entity);
-        // media_player: nix tun (kein toggle)
       });
     });
   }
 
+  // ═══════════ GEBURTSTAGE ═══════════
   _renderBirthdays() {
     const el = this._el.bdayBox;
     const all = Object.entries(this._hass?.states || {})
-      .filter(([id, s]) => id.startsWith(this._ENT.anniversaryPrefix) && !['unavailable','unknown'].includes(s.state))
+      .filter(([id, s]) => id.startsWith(this._ENT.anniversaryPrefix)
+        && !['unavailable', 'unknown'].includes(s.state))
       .map(([id, s]) => ({
         id, name: s.attributes.friendly_name || id,
         days: Number(s.state),
@@ -2256,18 +2292,20 @@ class ZiggyHomeCard extends HTMLElement {
     `).join('');
   }
 
+  // ═══════════ AUTO TIMER ═══════════
   _renderAutoTimer() {
     const el = this._el;
-    const s = this._state(this._ENT.autoTimer);
-    if (!s || s === 'unavailable') {
+    const entity = this._ENT.autoTimer;
+    if (!this._isAvailable(entity)) {
       el.evTime.textContent = '–';
       el.evLab.textContent = 'Timer nicht verfügbar';
       el.evIcon.textContent = '⚡';
       el.evIcon.classList.remove('charging');
       return;
     }
+    const s = this._state(entity);
     if (s === 'active') {
-      const finish = this._attr(this._ENT.autoTimer, 'finishes_at');
+      const finish = this._attr(entity, 'finishes_at');
       if (finish) {
         const left = Math.max(0, Math.floor((new Date(finish) - Date.now()) / 1000));
         const h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60);
@@ -2292,7 +2330,6 @@ class ZiggyHomeCard extends HTMLElement {
 
   connectedCallback() {
     this._tickClock();
-    // Event-Delegation für Timer-Buttons & Badges (einmalig)
     if (!this._wired) {
       this._wired = true;
       this.shadowRoot.addEventListener('click', e => {
