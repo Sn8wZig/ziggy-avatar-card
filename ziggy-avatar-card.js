@@ -1,6 +1,6 @@
 /* ============================================================
-   ZIGGY CARDS – Avatar · Music · Status (kombiniert)
-   Enthält: ZiggyAvatarCard, ZiggyMusicCard, ZiggyStatusCard
+   ZIGGY CARDS – Avatar · Music · Status · Home (kombiniert)
+   Enthält: ZiggyAvatarCard, ZiggyMusicCard, ZiggyStatusCard, ZiggyHomeCard
    ============================================================ */
 
 /* ---------- Ziggy Avatar Card ---------- */
@@ -913,9 +913,7 @@ class ZiggyStatusCard extends HTMLElement {
   }
 
   _build() {
-    // ─── Ignore-Liste: diese Entitäten werden NIE als Fehler gemeldet ───
     this._IGNORE = new Set([
-      // Browser-Mod Sensoren (Flur Tablet)
       'binary_sensor.flur_tablet_browser_dark_mode',
       'binary_sensor.flur_tablet_browser_fullykiosk',
       'sensor.flur_tablet_browser_height',
@@ -926,7 +924,6 @@ class ZiggyStatusCard extends HTMLElement {
       'sensor.flur_tablet_browser_visibility',
       'sensor.flur_tablet_browser_width',
       'update.browser_mod',
-      // Weitere Flur-Tablet-Entitäten
       'binary_sensor.flur_tablet',
       'light.flur_tablet_screen',
       'media_player.flur_tablet',
@@ -1304,7 +1301,6 @@ class ZiggyStatusCard extends HTMLElement {
   }
 
   _renderRuntime() {
-    // Betriebszeit: sensor.system_monitor_betriebszeit liefert ISO-Timestamp-String
     const raw = this._state('sensor.system_monitor_betriebszeit');
     let runtime = '–';
     if (raw && !['unknown', 'unavailable', 'none', ''].includes(raw)) {
@@ -1403,3 +1399,770 @@ class ZiggyStatusCard extends HTMLElement {
 if (!customElements.get('ziggy-status-card')) customElements.define('ziggy-status-card', ZiggyStatusCard);
 window.customCards = window.customCards || [];
 window.customCards.push({ type: 'ziggy-status-card', name: 'Ziggy Status Center', description: 'Helles Status-Dashboard mit System-, Docker-, Zigbee-, Anwesenheits- und Energieüberwachung' });
+
+/* ---------- Ziggy Home Card ---------- */
+class ZiggyHomeCard extends HTMLElement {
+  setConfig(config) {
+    this._config = config || {};
+    if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
+    this._build();
+  }
+
+  _build() {
+    this.shadowRoot.innerHTML = `<style>
+      :host{display:block;width:100%;max-width:none!important;
+        --bg:#eef3f9;--surface:#fff;--surface-2:#f7fafd;
+        --line:#dce5f0;--line-2:#e8eef6;
+        --txt:#1a2b3c;--txt-2:#4a5b6e;--dim:#7b8a9c;
+        --accent:#2b7fff;--accent-2:#6c5ce7;
+        --ok:#12b76a;--ok-bg:#e6f7ef;--ok-line:#b9ead1;
+        --warn:#f59e0b;--warn-bg:#fff4e2;--warn-line:#f6dfb8;
+        --bad:#ef4444;--bad-bg:#feecec;--bad-line:#f6c9c9;
+        --gold:#e0a800;
+        --radius:18px;
+        --shadow:0 1px 2px rgba(20,40,70,.04),0 6px 20px rgba(20,40,70,.06);
+        --shadow-hover:0 2px 4px rgba(20,40,70,.06),0 12px 32px rgba(20,40,70,.10);
+        font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--txt)}
+      *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+      .wrap{width:100%;max-width:none;margin:0;display:flex;flex-direction:column;gap:18px}
+      .ico{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+      .hero{display:flex;align-items:center;gap:18px;padding:20px 24px;border-radius:22px;
+        background:linear-gradient(120deg,#fff 0%,#f2f8ff 100%);border:1px solid var(--line);
+        box-shadow:var(--shadow);position:relative;overflow:hidden}
+      .hero::after{content:'';position:absolute;right:-40px;top:-60px;width:220px;height:220px;
+        background:radial-gradient(circle,rgba(43,127,255,.12),transparent 70%);pointer-events:none}
+      .hero .logo{width:60px;height:60px;border-radius:16px;display:grid;place-items:center;flex:none;
+        background:linear-gradient(145deg,#2b7fff,#6c5ce7);color:#fff;font-size:30px;
+        box-shadow:0 6px 18px rgba(43,127,255,.30)}
+      .hero h1{margin:0;font-size:23px;font-weight:800;letter-spacing:.2px}
+      .hero .sub{font-size:12.5px;color:var(--dim);letter-spacing:1.1px;text-transform:uppercase;margin-top:4px;font-weight:600}
+      .hero .clock{margin-left:auto;text-align:right}
+      .hero .clock .t{font-size:38px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-.5px}
+      .hero .clock .d{font-size:13px;color:var(--txt-2);margin-top:5px;font-weight:500}
+      .hero .live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--ok);font-weight:700;letter-spacing:.4px;margin-top:6px}
+      .pulse{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(18,183,106,.55);animation:pulse 2.2s infinite}
+      @keyframes pulse{70%{box-shadow:0 0 0 9px rgba(18,183,106,0)}100%{box-shadow:0 0 0 0 rgba(18,183,106,0)}}
+
+      /* ZIGGY PANEL */
+      .ziggy-panel{position:relative;overflow:hidden;border-radius:24px;
+        background:
+          radial-gradient(140% 90% at 10% -20%,#e8f2ff 0%,transparent 55%),
+          radial-gradient(120% 80% at 100% 0%,#ede6ff 0%,transparent 60%),
+          linear-gradient(135deg,#ffffff 0%,#f5f9ff 55%,#f1ecff 100%);
+        border:1px solid var(--line);box-shadow:var(--shadow);
+        display:grid;grid-template-columns:280px 1fr;gap:24px;padding:20px 24px 20px 20px;align-items:center}
+      .ziggy-panel::after{content:'';position:absolute;inset:0;
+        background-image:
+          linear-gradient(rgba(43,127,255,.03) 1px,transparent 1px),
+          linear-gradient(90deg,rgba(43,127,255,.03) 1px,transparent 1px);
+        background-size:32px 32px;pointer-events:none;
+        mask-image:radial-gradient(70% 70% at 50% 40%,#000,transparent)}
+      .avatar-stage{position:relative;height:320px;display:grid;place-items:center;z-index:1;
+        animation:bob 4s ease-in-out infinite}
+      @keyframes bob{50%{transform:translateY(-3px)}}
+      .avatar-stage::before{content:'';position:absolute;width:240px;height:240px;border-radius:50%;
+        background:radial-gradient(circle,rgba(43,127,255,.18),transparent 65%);
+        filter:blur(22px);animation:halo 4s ease-in-out infinite}
+      @keyframes halo{50%{transform:scale(1.08);opacity:.85}}
+      ziggy-avatar-card{width:100%;height:100%;display:block;
+        --ha-card-background:transparent;--ha-card-box-shadow:none;--ha-card-border-width:0;
+        --ha-card-border-radius:0}
+      ziggy-avatar-card::part(card){background:transparent!important;box-shadow:none!important;border:none!important}
+      .ziggy-info{z-index:1;min-width:0;display:flex;flex-direction:column;gap:14px}
+      .ziggy-top{display:flex;align-items:flex-start;gap:16px}
+      .ziggy-top .left{flex:1;min-width:0}
+      .ziggy-top .kicker{font-size:12px;color:var(--dim);font-weight:800;letter-spacing:1.3px;text-transform:uppercase}
+      .ziggy-top h1{margin:4px 0 0;font-size:26px;font-weight:800;letter-spacing:-.3px;line-height:1.1}
+      .ziggy-top .wave{display:inline-block;animation:wave 2.4s ease-in-out infinite;transform-origin:70% 70%}
+      @keyframes wave{0%,60%,100%{transform:rotate(0)}10%,30%{transform:rotate(14deg)}20%,40%{transform:rotate(-8deg)}50%{transform:rotate(10deg)}}
+      .ziggy-top .clock{text-align:right;flex:none}
+      .ziggy-top .clock .t{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-1px}
+      .ziggy-top .clock .d{font-size:12px;color:var(--txt-2);margin-top:5px;font-weight:600}
+
+      .ziggy-status{display:inline-flex;align-items:center;gap:9px;padding:8px 14px;border-radius:12px;
+        background:var(--ok-bg);border:1px solid var(--ok-line);font-size:13.5px;font-weight:700;color:var(--ok);
+        align-self:flex-start;transition:all .3s}
+      .ziggy-status .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);
+        box-shadow:0 0 0 0 rgba(18,183,106,.55);animation:pulse 2.2s infinite}
+      .ziggy-status.thinking{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn)}
+      .ziggy-status.thinking .dot{background:var(--warn);animation:pulse-warn 1s infinite}
+      @keyframes pulse-warn{70%{box-shadow:0 0 0 8px rgba(245,158,11,0)}100%{box-shadow:0 0 0 0 rgba(245,158,11,0)}}
+      .ziggy-status.alert{background:var(--bad-bg);border-color:var(--bad-line);color:var(--bad)}
+      .ziggy-status.alert .dot{background:var(--bad)}
+      .ziggy-msg{font-size:13.5px;color:var(--txt-2);font-weight:600;line-height:1.45}
+
+      .ziggy-devices{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:4px}
+      .zdev{position:relative;display:flex;align-items:center;gap:11px;padding:12px 13px;border-radius:14px;
+        background:rgba(255,255,255,.75);border:1px solid var(--line-2);cursor:pointer;
+        transition:all .2s;backdrop-filter:blur(6px);user-select:none;min-height:56px;overflow:hidden}
+      .zdev::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--dim);
+        transition:background .25s}
+      .zdev:hover{background:#fff;border-color:#cfdbe9;box-shadow:var(--shadow-hover);transform:translateY(-1px)}
+      .zdev:active{transform:scale(.97)}
+      .zdev.on::before{background:var(--ok)}
+      .zdev.on{background:var(--ok-bg);border-color:var(--ok-line)}
+      .zdev .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;
+        background:#eaf3ff;color:var(--accent);font-size:17px;transition:all .25s}
+      .zdev.on .ic{background:#c9f0dc;color:var(--ok);box-shadow:0 0 12px rgba(18,183,106,.35)}
+      .zdev .txt{min-width:0;flex:1}
+      .zdev .n{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .zdev .s{font-size:11px;color:var(--dim);font-weight:700;margin-top:2px;letter-spacing:.3px}
+      .zdev.on .s{color:var(--ok)}
+      .zdev .dot{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}
+      .zdev.on .dot{background:var(--ok);box-shadow:0 0 0 3px rgba(18,183,106,.18)}
+
+      /* LAYOUT */
+      .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px}
+      .cols-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+      .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+        padding:20px;box-shadow:var(--shadow);min-width:0}
+      .panel h2{margin:0 0 16px;font-size:13px;letter-spacing:1.4px;text-transform:uppercase;
+        color:var(--txt-2);display:flex;align-items:center;gap:9px;font-weight:800}
+      .panel h2 .ico{font-size:18px;color:var(--accent)}
+      .panel .sub-action{margin-left:auto;font-size:11px;letter-spacing:.4px;color:var(--accent);
+        font-weight:700;text-transform:none}
+
+      .weather{display:flex;align-items:center;gap:24px}
+      .weather .icon{font-size:64px;line-height:1;flex:none}
+      .weather .cur{font-size:42px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+      .weather .cond{font-size:14px;color:var(--txt-2);margin-top:4px;font-weight:600}
+      .weather .extra{margin-left:auto;display:flex;flex-direction:column;gap:8px;min-width:160px}
+      .weather .extra .row{display:flex;justify-content:space-between;font-size:13px;color:var(--txt-2);font-weight:600}
+      .weather .extra .row b{color:var(--txt);font-weight:800}
+      .forecast{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:18px}
+      .fc{text-align:center;padding:10px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line-2)}
+      .fc .day{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.4px;font-weight:700}
+      .fc .ic{font-size:24px;margin:6px 0}
+      .fc .hi{font-size:14px;font-weight:800}
+      .fc .lo{font-size:11px;color:var(--dim);font-weight:600}
+
+      .news{display:flex;flex-direction:column;gap:10px}
+      .news .item{padding:12px 14px 12px 18px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line-2);
+        font-size:13.5px;line-height:1.45;color:var(--txt);font-weight:600;position:relative}
+      .news .item::before{content:'';position:absolute;left:8px;top:10px;bottom:10px;width:3px;
+        background:var(--accent);border-radius:3px}
+
+      .people{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+      .person{display:flex;align-items:center;gap:14px;padding:15px;border-radius:14px;
+        background:var(--surface-2);border:1px solid var(--line-2);min-height:80px;transition:all .2s}
+      .person .avatar{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;
+        flex:none;background:#e8eef6;color:#94a3b8;position:relative;font-size:20px}
+      .person.home{background:var(--ok-bg);border-color:var(--ok-line)}
+      .person.home .avatar{background:#c9f0dc;color:var(--ok)}
+      .person.home .avatar::after{content:'';position:absolute;right:-2px;bottom:-2px;
+        width:16px;height:16px;border-radius:50%;background:var(--ok);border:2.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+      .person .pn{font-size:15px;font-weight:800}
+      .person .ps{font-size:12.5px;color:var(--dim);margin-top:4px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+      .person.home .ps{color:var(--ok);font-weight:700}
+      .person .ps .dot{width:7px;height:7px;border-radius:50%;background:var(--dim)}
+      .person.home .ps .dot{background:var(--ok)}
+      .person .steps{font-size:11.5px;color:var(--dim);margin-top:2px;font-weight:600}
+
+      .badges{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+      .badge{font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:8px;background:#eaf3ff;
+        border:1px solid #cfdffb;color:var(--accent);display:inline-flex;align-items:center;gap:6px;cursor:pointer;transition:all .2s;user-select:none}
+      .badge:hover{transform:translateY(-1px)}
+      .badge.on{background:var(--ok-bg);border-color:var(--ok-line);color:var(--ok)}
+      .badge.off{background:#e8eef6;border-color:#d6e0ec;color:var(--dim)}
+
+      /* RÄUME – einheitliches Highlight in GRÜN */
+      .rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+      .room{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;
+        box-shadow:var(--shadow);transition:all .2s;min-width:0;position:relative;overflow:hidden}
+      .room:hover{transform:translateY(-2px);box-shadow:var(--shadow-hover);border-color:#cfdbe9}
+      .room::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;
+        background:radial-gradient(circle at 50% 0%,rgba(18,183,106,.12),transparent 60%)}
+      .room.active::after{opacity:1}
+      .room .head{display:flex;align-items:center;gap:10px;margin-bottom:12px;position:relative;z-index:1}
+      .room .head .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
+        background:#eaf3ff;color:var(--accent);font-size:18px;transition:all .3s}
+      .room.active .head .ic{background:#c9f0dc;color:var(--ok);box-shadow:0 0 14px rgba(18,183,106,.35)}
+      .room .head .name{font-size:15px;font-weight:800;flex:1}
+      .room .head .toggle{width:44px;height:24px;border-radius:12px;background:#d6e0ec;position:relative;cursor:pointer;transition:background .25s;flex:none}
+      .room .head .toggle::after{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;
+        border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
+      .room .head .toggle.on{background:var(--ok)}
+      .room .head .toggle.on::after{transform:translateX(20px)}
+      .room .rows{display:flex;flex-direction:column;gap:8px;position:relative;z-index:1}
+      .room .r{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;
+        background:var(--surface-2);font-size:13px;font-weight:600;color:var(--txt-2);
+        cursor:pointer;transition:all .25s;user-select:none;position:relative;overflow:hidden}
+      .room .r:hover{background:#eef4ff}
+      .room .r:active{transform:scale(.98)}
+      .room .r .ic{font-size:16px;color:var(--dim);flex:none;transition:all .3s}
+      .room .r .val{margin-left:auto;font-size:12px;color:var(--dim);font-weight:700;font-variant-numeric:tabular-nums}
+
+      /* EINHEITLICHER GLOW – ALLES GRÜN bei ON */
+      .room .r.on{
+        background:linear-gradient(90deg,rgba(18,183,106,.18),var(--ok-bg));
+        color:var(--txt);
+        box-shadow:0 0 0 1px rgba(18,183,106,.35), 0 0 14px rgba(18,183,106,.30)
+      }
+      .room .r.on .ic{color:var(--ok);filter:drop-shadow(0 0 6px rgba(18,183,106,.7))}
+      .room .r.on .val{color:var(--ok);text-shadow:0 0 5px rgba(18,183,106,.4)}
+
+      /* Typ-spezifische Animationen bei ON – aber Farbe bleibt GRÜN */
+      .room .r.lamp.on .ic{animation:lampGlow 2.4s ease-in-out infinite}
+      @keyframes lampGlow{50%{filter:drop-shadow(0 0 12px rgba(18,183,106,1)) brightness(1.15)}}
+
+      .room .r.tv.on .ic{animation:tvFlicker 1.8s ease-in-out infinite}
+      @keyframes tvFlicker{30%{opacity:.85}60%{opacity:1}}
+
+      .room .r.coffee.on .ic{animation:coffeeSteam 2.2s ease-in-out infinite}
+      @keyframes coffeeSteam{50%{transform:translateY(-2px);filter:drop-shadow(0 0 12px rgba(18,183,106,1))}}
+      .room .r.coffee.on::after{
+        content:'♨';position:absolute;right:8px;top:50%;transform:translateY(-50%);
+        font-size:13px;color:var(--ok);opacity:.75;
+        animation:steamRise 2s ease-in-out infinite;pointer-events:none}
+      @keyframes steamRise{50%{opacity:1;transform:translateY(-60%) translateX(2px)}}
+
+      .room .r.baby.on::after{
+        content:'';position:absolute;right:10px;top:50%;transform:translateY(-50%);
+        width:7px;height:7px;border-radius:50%;background:var(--ok);
+        box-shadow:0 0 0 0 rgba(18,183,106,.55);animation:livePulse 1.4s infinite}
+      @keyframes livePulse{70%{box-shadow:0 0 0 7px rgba(18,183,106,0)}100%{box-shadow:0 0 0 0 rgba(18,183,106,0)}}
+
+      .room .r.humid.on .ic{animation:humidPulse 2.4s ease-in-out infinite}
+      @keyframes humidPulse{50%{transform:scale(1.08);filter:drop-shadow(0 0 12px rgba(18,183,106,1))}}
+
+      .room .r.motion.on .ic{animation:motionPulse 1.6s ease-in-out infinite}
+      @keyframes motionPulse{50%{transform:scale(1.15);filter:drop-shadow(0 0 12px rgba(18,183,106,1))}}
+
+      .room .r.media.on .ic{animation:mediaPulse 1.2s ease-in-out infinite}
+      @keyframes mediaPulse{50%{transform:scale(1.1);opacity:.85}}
+
+      /* Temperatur / Luftfeuchte: Farbe NUR bei aktivem Zustand → auch grün */
+      .room .r.temp.on .ic,.room .r.hum.on .ic{animation:none}
+
+      /* Aktionen */
+      .actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+      .action{display:flex;align-items:center;gap:11px;padding:14px;border-radius:14px;
+        background:var(--surface-2);border:1px solid var(--line-2);cursor:pointer;transition:all .2s;
+        min-height:60px;user-select:none}
+      .action:hover{background:#fff;border-color:#cfdbe9;box-shadow:var(--shadow-hover);transform:translateY(-1px)}
+      .action:active{transform:scale(.97)}
+      .action .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;
+        background:linear-gradient(145deg,#2b7fff,#6c5ce7);color:#fff;font-size:18px;
+        transition:all .3s}
+      .action:hover .ic{box-shadow:0 0 14px rgba(18,183,106,.5);transform:scale(1.05)}
+      .action .txt{min-width:0;flex:1}
+      .action .n{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .action .a{font-size:11px;color:var(--dim);font-weight:600;margin-top:2px}
+
+      /* Kamera */
+      .cam{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;align-items:start}
+      .cam .feed{border-radius:14px;overflow:hidden;background:#0a0b0e;aspect-ratio:16/10;position:relative;border:1px solid var(--line-2)}
+      .cam .feed::before{content:'LIVE';position:absolute;left:12px;top:12px;font-size:10px;font-weight:800;
+        letter-spacing:.8px;padding:3px 8px;border-radius:6px;background:var(--ok);color:#fff;z-index:1;animation:blink 2s infinite}
+      @keyframes blink{50%{opacity:.6}}
+      .cam .feed .img{width:100%;height:100%;background:radial-gradient(circle at 50% 50%,#3a4252,#0a0b0e);
+        display:grid;place-items:center;color:#94a3b8;font-size:48px}
+      .cam .controls{display:flex;flex-direction:column;gap:10px}
+      .cam .slider{padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line-2)}
+      .cam .slider label{font-size:12px;color:var(--dim);font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+      .cam .slider .track{margin-top:8px;height:8px;border-radius:8px;background:#e6eef7;position:relative;cursor:pointer}
+      .cam .slider .fill{height:100%;border-radius:8px;background:linear-gradient(90deg,#12b76a,#35e08a);width:55%;pointer-events:none}
+      .cam .slider .thumb{position:absolute;right:42%;top:50%;transform:translate(50%,-50%);
+        width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--ok);
+        box-shadow:0 2px 6px rgba(0,0,0,.2);pointer-events:none;transition:right .15s ease}
+      .cam .home-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;
+        border-radius:12px;background:var(--ok);color:#fff;font-weight:700;font-size:13.5px;
+        cursor:pointer;transition:all .2s;user-select:none}
+      .cam .home-btn:hover{background:#0a9a58;box-shadow:0 0 14px rgba(18,183,106,.5)}
+      .cam .home-btn:active{transform:scale(.97)}
+
+      /* Geburtstage */
+      .bday{display:flex;flex-direction:column;gap:8px}
+      .bday .row{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:12px;
+        background:var(--surface-2);border:1px solid var(--line-2)}
+      .bday .row:first-child{background:linear-gradient(120deg,#fffbea,#fff);border-color:#f3dfbc;
+        box-shadow:0 0 14px rgba(224,168,0,.18)}
+      .bday .row .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
+        background:#fff;color:var(--gold);font-size:18px;flex:none}
+      .bday .row:first-child .ic{animation:bdayPulse 2s ease-in-out infinite}
+      @keyframes bdayPulse{50%{filter:drop-shadow(0 0 8px var(--gold))}}
+      .bday .row .n{font-size:13.5px;font-weight:700;flex:1}
+      .bday .row .d{font-size:13px;font-weight:800;color:var(--txt)}
+      .bday .row .d small{font-size:11px;color:var(--dim);font-weight:600;display:block;margin-top:1px}
+
+      /* Auto-Laden */
+      .ev{display:flex;align-items:center;gap:16px}
+      .ev .big-ic{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;flex:none;
+        background:linear-gradient(145deg,#12b76a,#0a8a52);color:#fff;font-size:30px;
+        box-shadow:0 6px 18px rgba(18,183,106,.35)}
+      .ev .big-ic.charging{animation:charging 1.5s ease-in-out infinite}
+      @keyframes charging{50%{box-shadow:0 6px 28px rgba(18,183,106,.7);transform:scale(1.05)}}
+      .ev .info{flex:1;min-width:0}
+      .ev .info .lab{font-size:12px;color:var(--dim);letter-spacing:.4px;font-weight:700;text-transform:uppercase}
+      .ev .info .time{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;margin-top:4px}
+      .ev .btns{display:flex;gap:10px;margin-top:14px}
+      .ev .btn{flex:1;padding:11px;border-radius:11px;font-size:13px;font-weight:700;cursor:pointer;
+        display:flex;align-items:center;justify-content:center;gap:7px;transition:all .2s;user-select:none}
+      .ev .btn.start{background:var(--ok);color:#fff}
+      .ev .btn.start:hover{background:#0a9a58;box-shadow:0 0 14px rgba(18,183,106,.5)}
+      .ev .btn.stop{background:var(--surface-2);color:var(--txt-2);border:1px solid var(--line-2)}
+      .ev .btn.stop:hover{background:var(--bad-bg);color:var(--bad);border-color:var(--bad-line)}
+      .ev .btn:active{transform:scale(.97)}
+
+      .footer{text-align:center;font-size:11px;color:var(--dim);letter-spacing:1.4px;text-transform:uppercase;
+        padding:8px 0 4px;font-weight:700}
+
+      @media(max-width:900px){
+        .hero .clock .t{font-size:28px}
+        .ziggy-panel{grid-template-columns:200px 1fr;gap:18px;padding:16px}
+        .avatar-stage{height:240px}
+        .ziggy-top h1{font-size:20px}
+        .ziggy-top .clock .t{font-size:26px}
+        .cols-2{grid-template-columns:1fr}
+        .cam{grid-template-columns:1fr}
+        .people{grid-template-columns:1fr}
+        .forecast{grid-template-columns:repeat(5,1fr);gap:6px}
+        .fc{padding:8px 4px}
+        .weather .icon{font-size:48px}
+        .weather .cur{font-size:34px}
+      }
+      @media(max-width:640px){
+        .ziggy-panel{grid-template-columns:1fr;text-align:center;padding:16px}
+        .avatar-stage{height:220px;order:-1}
+        .ziggy-top{flex-direction:column;align-items:center;gap:8px}
+        .ziggy-top .clock{text-align:center}
+        .ziggy-status{align-self:center}
+        .ziggy-devices{grid-template-columns:1fr 1fr}
+        .panel{padding:15px}
+        .rooms{grid-template-columns:1fr}
+        .actions{grid-template-columns:1fr 1fr}
+      }
+    </style>
+    <div class="wrap">
+      <div class="hero">
+        <div class="logo"><svg class="ico" viewBox="0 0 24 24"><path d="M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg></div>
+        <div><h1>ZIGGY HOME</h1><div class="sub">Hamburg · Innenstadt</div></div>
+        <div class="clock">
+          <div class="t" id="clock">--:--:--</div>
+          <div class="d" id="date"></div>
+          <div class="live"><span class="pulse"></span> ALLES BEREIT</div>
+        </div>
+      </div>
+
+      <div class="cols">
+        <div class="panel">
+          <h2><svg class="ico" viewBox="0 0 24 24"><path d="M6 19a4 4 0 0 1-.8-7.9A5.5 5.5 0 0 1 16 10a4.5 4.5 0 0 1 2.5 9z"/></svg> Wetter <span class="sub-action">Hamburg</span></h2>
+          <div class="weather">
+            <div class="icon">⛅</div>
+            <div>
+              <div class="cur">12°</div>
+              <div class="cond">Teilweise bewölkt</div>
+            </div>
+            <div class="extra">
+              <div class="row"><span>Höchst</span><b>14°</b></div>
+              <div class="row"><span>Tiefst</span><b>6°</b></div>
+              <div class="row"><span>Wind</span><b>18 km/h</b></div>
+              <div class="row"><span>Regen</span><b>20 %</b></div>
+            </div>
+          </div>
+          <div class="forecast">
+            <div class="fc"><div class="day">Mo</div><div class="ic">⛅</div><div class="hi">14°</div><div class="lo">6°</div></div>
+            <div class="fc"><div class="day">Di</div><div class="ic">🌧</div><div class="hi">11°</div><div class="lo">5°</div></div>
+            <div class="fc"><div class="day">Mi</div><div class="ic">☁️</div><div class="hi">10°</div><div class="lo">4°</div></div>
+            <div class="fc"><div class="day">Do</div><div class="ic">☀️</div><div class="hi">13°</div><div class="lo">5°</div></div>
+            <div class="fc"><div class="day">Fr</div><div class="ic">⛅</div><div class="hi">15°</div><div class="lo">7°</div></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h8M8 17h5"/></svg> Nachrichten <span class="sub-action">Tagesschau</span></h2>
+          <div class="news">
+            <div class="item">Koalition einigt sich auf Haushalt für 2026</div>
+            <div class="item">Neue S-Bahn-Linie in Hamburg startet im Frühjahr</div>
+            <div class="item">Wetterdienst warnt vor Sturmböen am Donnerstag</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2><svg class="ico" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6"/></svg> Zuhause</h2>
+        <div class="people">
+          <div class="person home">
+            <div class="avatar">👩</div>
+            <div>
+              <div class="pn">Antonia</div>
+              <div class="ps"><span class="dot"></span> Zuhause</div>
+              <div class="steps">4.820 Schritte heute</div>
+            </div>
+          </div>
+          <div class="person">
+            <div class="avatar">👨</div>
+            <div>
+              <div class="pn">Kevin</div>
+              <div class="ps"><span class="dot"></span> Unterwegs</div>
+              <div class="steps">7.145 Schritte heute</div>
+            </div>
+          </div>
+        </div>
+        <div class="badges">
+          <span class="badge" data-toggle-badge="besuch">👥 Besuch · <span data-badge-state>aus</span></span>
+          <span class="badge off" data-toggle-badge="urlaub">🏖 Urlaubsmodus · <span data-badge-state>aus</span></span>
+        </div>
+      </div>
+
+      <div class="rooms">
+        <div class="room" data-room>
+          <div class="head"><div class="ic">🛋</div><div class="name">Wohnzimmer</div><div class="toggle on" data-toggle="wohnzimmer"></div></div>
+          <div class="rows">
+            <div class="r lamp on" data-toggle="wl_stehlampe" data-type="lamp"><span class="ic">💡</span> Stehlampe <span class="val">an</span></div>
+            <div class="r lamp" data-toggle="wl_spielecke" data-type="lamp"><span class="ic">💡</span> Spielecke <span class="val">aus</span></div>
+            <div class="r tv on" data-toggle="wl_fernseher" data-type="tv"><span class="ic">📺</span> Fernseher <span class="val">an</span></div>
+            <div class="r temp warm" data-value data-temp="21"><span class="ic">🌡</span> Temperatur <span class="val">21°C</span></div>
+            <div class="r hum perfect" data-value data-hum="48"><span class="ic">💧</span> Luftfeuchte <span class="val">48%</span></div>
+          </div>
+        </div>
+        <div class="room" data-room>
+          <div class="head"><div class="ic">🚪</div><div class="name">Flur</div><div class="toggle" data-toggle="flur"></div></div>
+          <div class="rows">
+            <div class="r motion" data-value data-motion="frei"><span class="ic">🚶</span> Bewegungsmelder <span class="val">frei</span></div>
+            <div class="r lamp on" data-toggle="flur_nachtlicht" data-type="lamp"><span class="ic">💡</span> Nachtlicht <span class="val">an</span></div>
+          </div>
+        </div>
+        <div class="room" data-room>
+          <div class="head"><div class="ic">🍳</div><div class="name">Küche</div><div class="toggle" data-toggle="kueche"></div></div>
+          <div class="rows">
+            <div class="r coffee on" data-toggle="kueche_kaffee" data-type="coffee"><span class="ic">☕</span> Kaffeemaschine <span class="val">an</span></div>
+            <div class="r temp warm" data-value data-temp="22"><span class="ic">🌡</span> Temperatur <span class="val">22°C</span></div>
+            <div class="r hum perfect" data-value data-hum="52"><span class="ic">💧</span> Luftfeuchte <span class="val">52%</span></div>
+            <div class="r people on" data-value><span class="ic">👥</span> Personen <span class="val">1</span></div>
+          </div>
+        </div>
+        <div class="room" data-room>
+          <div class="head"><div class="ic">🛏</div><div class="name">Schlafzimmer</div><div class="toggle" data-toggle="schlafzimmer"></div></div>
+          <div class="rows">
+            <div class="r baby on" data-toggle="sz_babyphone" data-type="baby"><span class="ic">📹</span> Babyphone <span class="val">an</span></div>
+            <div class="r humid" data-toggle="sz_luftbefeuchter" data-type="humid"><span class="ic">💨</span> Luftbefeuchter <span class="val">aus</span></div>
+            <div class="r temp warm" data-value data-temp="19"><span class="ic">🌡</span> Temperatur <span class="val">19°C</span></div>
+            <div class="r hum perfect" data-value data-hum="55"><span class="ic">💧</span> Luftfeuchte <span class="val">55%</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2><svg class="ico" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> Schnellaktionen</h2>
+        <div class="actions">
+          <div class="action" data-action="Nachtlicht Wohnzimmer"><div class="ic">🌙</div><div class="txt"><div class="n">Nachtlicht</div><div class="a">Wohnzimmer · Auslösen</div></div></div>
+          <div class="action" data-action="Gute-Nacht-Geschichte"><div class="ic">📖</div><div class="txt"><div class="n">Gute-Nacht-Geschichte</div><div class="a">Abspielen</div></div></div>
+          <div class="action" data-action="Aufstehen!"><div class="ic">⏰</div><div class="txt"><div class="n">Aufstehen</div><div class="a">Ansage</div></div></div>
+          <div class="action" data-action="Essen ist fertig!"><div class="ic">🍽</div><div class="txt"><div class="n">Essen</div><div class="a">Ansage</div></div></div>
+          <div class="action" data-action="Gute Nacht!"><div class="ic">🌙</div><div class="txt"><div class="n">Gute Nacht</div><div class="a">Ansage</div></div></div>
+          <div class="action" data-action="Komm ins Wohnzimmer!"><div class="ic">🛋</div><div class="txt"><div class="n">Wohnzimmer</div><div class="a">Ansage</div></div></div>
+          <div class="action" data-action="Chat-Assistent"><div class="ic">💬</div><div class="txt"><div class="n">Chat-Assistent</div><div class="a">Öffnen</div></div></div>
+          <div class="action" data-action="Morning Briefing"><div class="ic">🌅</div><div class="txt"><div class="n">Morning Briefing</div><div class="a">Starten</div></div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2><svg class="ico" viewBox="0 0 24 24"><path d="M4 8h12v8H4zM16 10l4-2v8l-4-2z"/></svg> Kamera Steuerung <span class="sub-action">192.168.0.153</span></h2>
+        <div class="cam">
+          <div class="feed"><div class="img">📷</div></div>
+          <div class="controls">
+            <div class="slider" data-slider="Pan">
+              <label>Pan</label>
+              <div class="track" data-track><div class="fill" style="width:55%"></div><div class="thumb"></div></div>
+            </div>
+            <div class="slider" data-slider="Tilt">
+              <label>Tilt</label>
+              <div class="track" data-track><div class="fill" style="width:45%"></div><div class="thumb" style="right:54%"></div></div>
+            </div>
+            <div class="home-btn" data-action="Home-Position anfahren"><svg class="ico" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M12 2l9 7v11h-6v-6h-6v6H3V9z"/></svg> Home-Position</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ziggy-panel">
+        <div class="avatar-stage">
+          <ziggy-avatar-card id="ziggyAvatar"></ziggy-avatar-card>
+        </div>
+        <div class="ziggy-info">
+          <div class="ziggy-top">
+            <div class="left">
+              <div class="kicker">Ziggy · Dein Assistent</div>
+              <h1>Hallo, Kevin! <span class="wave">👋</span></h1>
+            </div>
+            <div class="clock">
+              <div class="t" id="clock2">--:--:--</div>
+              <div class="d" id="date2"></div>
+            </div>
+          </div>
+          <div class="ziggy-status" id="ziggyStatus">
+            <span class="dot"></span> <span id="ziggyState">Ich bin bereit</span>
+          </div>
+          <div class="ziggy-msg" id="ziggyMsg">Alle Systeme laufen · WLAN stabil · Akku voll</div>
+          <div class="ziggy-devices">
+            <div class="zdev on" data-toggle="wecken"><div class="ic">🤖</div><div class="txt"><div class="n">Aufwecken</div><div class="s">an</div></div><div class="dot"></div></div>
+            <div class="zdev on" data-toggle="ladestation"><div class="ic">🔋</div><div class="txt"><div class="n">Ladestation</div><div class="s">an</div></div><div class="dot"></div></div>
+            <div class="zdev on" data-toggle="pi"><div class="ic">🍓</div><div class="txt"><div class="n">Raspberry Pi 5</div><div class="s">an</div></div><div class="dot"></div></div>
+            <div class="zdev on" data-toggle="satellite"><div class="ic">🎙</div><div class="txt"><div class="n">Satellite 1</div><div class="s">an</div></div><div class="dot"></div></div>
+            <div class="zdev on" data-toggle="kamera"><div class="ic">📷</div><div class="txt"><div class="n">Kamera</div><div class="s">an</div></div><div class="dot"></div></div>
+            <div class="zdev on" data-toggle="mediaplayer"><div class="ic">🔊</div><div class="txt"><div class="n">Mediaplayer</div><div class="s">an</div></div><div class="dot"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cols-2">
+        <div class="panel">
+          <h2><svg class="ico" viewBox="0 0 24 24"><path d="M4 20V10h16v10M4 10l2-6h12l2 6M12 4v6M8 14h8"/></svg> Nächste Geburtstage 🎂 <span class="sub-action">5 nächste</span></h2>
+          <div class="bday">
+            <div class="row"><div class="ic">🎂</div><div class="n">Lena</div><div class="d">3 Tage<small>wird 8</small></div></div>
+            <div class="row"><div class="ic">🎂</div><div class="n">Oma</div><div class="d">12 Tage<small>wird 74</small></div></div>
+            <div class="row"><div class="ic">🎂</div><div class="n">Markus</div><div class="d">28 Tage<small>wird 41</small></div></div>
+            <div class="row"><div class="ic">🎂</div><div class="n">Antonia</div><div class="d">44 Tage<small>wird 38</small></div></div>
+            <div class="row"><div class="ic">🎂</div><div class="n">Sarah</div><div class="d">61 Tage<small>wird 32</small></div></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2><svg class="ico" viewBox="0 0 24 24"><path d="M4 20V10h16v10M8 10V6a4 4 0 0 1 8 0v4M12 14v3"/></svg> Ladevorgang Auto</h2>
+          <div class="ev">
+            <div class="big-ic charging" id="evIcon">⚡</div>
+            <div class="info">
+              <div class="lab" id="evLab">Verbleibende Zeit</div>
+              <div class="time" id="evTime">2:47</div>
+            </div>
+          </div>
+          <div class="ev" style="margin-top:14px">
+            <div class="btns" style="flex:1">
+              <div class="btn start" data-ev="start">▶ Ladevorgang starten (3,5 h)</div>
+              <div class="btn stop" data-ev="stop">■ Timer abbrechen</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer">Ziggy · Home Assistant · Lokal · Hamburg</div>
+    </div>`;
+
+    const q = s => this.shadowRoot.querySelector(s);
+    this._el = {
+      clock: q('#clock'), date: q('#date'),
+      clock2: q('#clock2'), date2: q('#date2'),
+      ziggyStatus: q('#ziggyStatus'),
+      ziggyState: q('#ziggyState'),
+      ziggyMsg: q('#ziggyMsg'),
+      avatar: q('#ziggyAvatar'),
+      evTime: q('#evTime'), evLab: q('#evLab'), evIcon: q('#evIcon'),
+    };
+
+    this._tickClock();
+    this._clockTimer = setInterval(() => this._tickClock(), 1000);
+
+    // Avatar initialisieren
+    if (this._el.avatar) {
+      try { this._el.avatar.setConfig({ reactions: [] }); } catch(e){}
+    }
+
+    // Raume active-Status setzen
+    this.shadowRoot.querySelectorAll('[data-room]').forEach(r => this._updateRoomGlow(r));
+
+    // Interaktionen
+    this._wireInteractions();
+
+    // Timers
+    this._evTimer = 2*3600 + 47*60;
+    this._evRunning = true;
+    this._evInterval = setInterval(() => this._evTick(), 1000);
+  }
+
+  _tickClock() {
+    const d = new Date();
+    const t = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const dt = d.toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+    if (this._el.clock) this._el.clock.textContent = t;
+    if (this._el.date) this._el.date.textContent = dt;
+    if (this._el.clock2) this._el.clock2.textContent = t;
+    if (this._el.date2) this._el.date2.textContent = dt;
+  }
+
+  _updateRoomGlow(room) {
+    const anyOn = [...room.querySelectorAll('.r.on')].length > 0;
+    room.classList.toggle('active', anyOn);
+  }
+
+  _ziggyReact(state, msg, dur = 2400, tone = '') {
+    const el = this._el;
+    el.ziggyState.textContent = state;
+    el.ziggyMsg.textContent = msg;
+    el.ziggyStatus.classList.remove('thinking', 'alert');
+    if (tone === 'thinking') el.ziggyStatus.classList.add('thinking');
+    if (tone === 'alert') el.ziggyStatus.classList.add('alert');
+    if (el.avatar) {
+      el.avatar.setAttribute('bubble', msg);
+    }
+    setTimeout(() => {
+      el.ziggyState.textContent = 'Ich bin bereit';
+      el.ziggyMsg.textContent = 'Alle Systeme laufen · WLAN stabil · Akku voll';
+      el.ziggyStatus.classList.remove('thinking', 'alert');
+      if (el.avatar) el.avatar.removeAttribute('bubble');
+    }, dur);
+  }
+
+  _wireInteractions() {
+    const sr = this.shadowRoot;
+
+    // Ziggy-Geräte
+    sr.querySelectorAll('.zdev[data-toggle]').forEach(el => {
+      el.addEventListener('click', () => {
+        const on = !el.classList.contains('on');
+        el.classList.toggle('on', on);
+        const sub = el.querySelector('.s');
+        if (sub) sub.textContent = on ? 'an' : 'aus';
+        const name = el.querySelector('.n').textContent;
+        this._ziggyReact(on ? 'Erledigt' : 'Alles klar', `${name} wurde ${on ? 'eingeschaltet' : 'ausgeschaltet'}.`, 1800);
+      });
+    });
+
+    // Raum-Toggles
+    sr.querySelectorAll('.toggle[data-toggle]').forEach(el => {
+      el.addEventListener('click', () => {
+        const on = !el.classList.contains('on');
+        el.classList.toggle('on', on);
+        const room = el.closest('.room');
+        const roomName = room.querySelector('.name').textContent;
+        room.querySelectorAll('.r[data-toggle]').forEach(r => {
+          r.classList.toggle('on', on);
+          const val = r.querySelector('.val');
+          if (val) val.textContent = on ? 'an' : 'aus';
+        });
+        this._updateRoomGlow(room);
+        this._ziggyReact(on ? 'Erledigt' : 'Alles klar', `${roomName} wurde ${on ? 'eingeschaltet' : 'ausgeschaltet'}.`, 1800);
+      });
+    });
+
+    // Raum-Zeilen
+    sr.querySelectorAll('.r[data-toggle]').forEach(el => {
+      el.addEventListener('click', () => {
+        const on = !el.classList.contains('on');
+        el.classList.toggle('on', on);
+        const val = el.querySelector('.val');
+        if (val) val.textContent = on ? 'an' : 'aus';
+        const clone = el.cloneNode(true);
+        clone.querySelectorAll('.ic, .val').forEach(n => n.remove());
+        const label = clone.textContent.trim().replace(/\s+/g, ' ');
+        this._updateRoomGlow(el.closest('.room'));
+        this._ziggyReact(on ? 'Erledigt' : 'Alles klar', `${label} ${on ? 'eingeschaltet' : 'ausgeschaltet'}.`, 1800);
+      });
+    });
+
+    // Badges
+    sr.querySelectorAll('.badge[data-toggle-badge]').forEach(el => {
+      el.addEventListener('click', () => {
+        const on = !el.classList.contains('on');
+        el.classList.toggle('on', on);
+        el.classList.toggle('off', !on);
+        const st = el.querySelector('[data-badge-state]');
+        if (st) st.textContent = on ? 'an' : 'aus';
+        const label = el.textContent.split('·')[0].trim();
+        this._ziggyReact('Notiert', `${label} ${on ? 'aktiviert' : 'deaktiviert'}.`, 1800);
+      });
+    });
+
+    // Aktionen
+    sr.querySelectorAll('.action[data-action], .home-btn[data-action]').forEach(el => {
+      el.addEventListener('click', () => {
+        const action = el.dataset.action;
+        this._ziggyReact('Moment …', `Ich führe aus: ${action}`, 2200, 'thinking');
+      });
+    });
+
+    // Kamera-Slider
+    sr.querySelectorAll('[data-track]').forEach(track => {
+      const fill = track.querySelector('.fill');
+      const thumb = track.querySelector('.thumb');
+      const setVal = e => {
+        const r = track.getBoundingClientRect();
+        let pct = ((e.clientX ?? e.touches[0].clientX) - r.left) / r.width * 100;
+        pct = Math.max(0, Math.min(100, pct));
+        fill.style.width = pct + '%';
+        thumb.style.right = (100 - pct) + '%';
+        const name = track.closest('[data-slider]')?.dataset.slider || 'Slider';
+        this._el.ziggyState.textContent = 'Steuere …';
+        this._el.ziggyMsg.textContent = `${name}: ${Math.round(pct)}%`;
+      };
+      let active = false;
+      const start = e => { active = true; setVal(e); e.preventDefault(); };
+      const move = e => { if (active) setVal(e); };
+      const end = () => {
+        if (!active) return;
+        active = false;
+        const pct = Math.round(parseFloat(fill.style.width) || 0);
+        const name = track.closest('[data-slider]')?.dataset.slider || 'Slider';
+        this._ziggyReact('Erledigt', `${name} auf ${pct}% gesetzt.`, 1600);
+      };
+      track.addEventListener('mousedown', start);
+      track.addEventListener('touchstart', start, { passive: false });
+      window.addEventListener('mousemove', move);
+      window.addEventListener('touchmove', move, { passive: true });
+      window.addEventListener('mouseup', end);
+      window.addEventListener('touchend', end);
+    });
+
+    // Auto-Laden Buttons
+    sr.querySelectorAll('[data-ev]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const kind = btn.dataset.ev;
+        if (kind === 'start') {
+          this._evTimer = 3*3600 + 30*60;
+          this._evRunning = true;
+          this._el.evLab.textContent = 'Verbleibende Zeit';
+          this._el.evIcon.textContent = '⚡';
+          this._el.evIcon.classList.add('charging');
+          this._ziggyReact('Lädt', 'Ladevorgang läuft – 3,5 Stunden.', 2400);
+        } else {
+          this._evRunning = false;
+          this._el.evTime.textContent = '–:–';
+          this._el.evLab.textContent = 'Geladen';
+          this._el.evIcon.textContent = '⏸';
+          this._el.evIcon.classList.remove('charging');
+          this._ziggyReact('Abgebrochen', 'Der Ladevorgang wurde gestoppt.', 2400, 'alert');
+        }
+      });
+    });
+  }
+
+  _evTick() {
+    if (!this._evRunning) return;
+    if (this._evTimer > 0) {
+      this._evTimer--;
+      const h = Math.floor(this._evTimer/3600), m = Math.floor((this._evTimer%3600)/60);
+      this._el.evTime.textContent = `${h}:${String(m).padStart(2,'0')}`;
+    } else {
+      this._evRunning = false;
+      this._el.evTime.textContent = '0:00';
+      this._el.evLab.textContent = 'Voll geladen';
+      this._el.evIcon.textContent = '✅';
+      this._el.evIcon.classList.remove('charging');
+      this._ziggyReact('Fertig', 'Das Auto ist voll geladen.', 3000);
+    }
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (this._el?.avatar) {
+      this._el.avatar.hass = hass;
+    }
+  }
+
+  connectedCallback() {
+    if (this._el) this._tickClock();
+  }
+
+  disconnectedCallback() {
+    clearInterval(this._clockTimer);
+    clearInterval(this._evInterval);
+  }
+
+  getCardSize() { return 30; }
+  getGridOptions() { return { columns: 12, min_columns: 6 }; }
+  static getStubConfig() { return {}; }
+}
+
+if (!customElements.get('ziggy-home-card')) customElements.define('ziggy-home-card', ZiggyHomeCard);
+window.customCards = window.customCards || [];
+window.customCards.push({ type: 'ziggy-home-card', name: 'Ziggy Home', description: 'Helles Home-Dashboard mit Avatar, Räumen, Aktionen, Kamera, Geburtstagen und Auto-Laden' });
